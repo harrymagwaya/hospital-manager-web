@@ -15,7 +15,10 @@ export default function Login() {
       <Grid container spacing={3}>
         <Grid size={12}>
           <Stack sx={{ gap: 0.75, mb: { xs: -0.5, sm: 0.5 } }}>
-            <Typography variant="h3">Login</Typography>
+            <Typography variant="h2" sx={{ fontWeight: 800, letterSpacing: '-0.03em' }}>
+              Welcome back
+            </Typography>
+            <Typography color="text.secondary">Sign in to continue to your Hospus workspace.</Typography>
           </Stack>
         </Grid>
         <Grid size={12}>

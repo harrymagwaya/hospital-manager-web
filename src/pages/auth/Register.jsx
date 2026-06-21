@@ -24,7 +24,7 @@ export default function Register() {
               </Typography>
             </Stack>
             <Typography color="text.secondary">
-              This registration form is only for patients creating access to the ShanAlert patient experience.
+              This registration form is only for patients creating access to the Hospus patient experience.
             </Typography>
           </Stack>
         </Grid>

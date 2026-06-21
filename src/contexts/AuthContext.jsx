@@ -84,6 +84,24 @@ function redirectToLogin(reason) {
   window.location.replace(`${getLoginPath()}?reason=${encodeURIComponent(reason)}`);
 }
 
+function normalizeExpiresIn(expiresIn) {
+  const rawValue = Number(expiresIn);
+
+  if (!Number.isFinite(rawValue) || rawValue <= 0) {
+    return null;
+  }
+
+  if (rawValue >= 1_000_000_000_000) {
+    return rawValue;
+  }
+
+  if (rawValue >= 1_000_000_000) {
+    return rawValue * 1000;
+  }
+
+  return Date.now() + rawValue * 1000;
+}
+
 function normalizeLoginResponse(response) {
   const role = normalizeRole(response?.[AUTH_ROLE_KEY]);
 
@@ -91,7 +109,7 @@ function normalizeLoginResponse(response) {
     token: response?.[AUTH_TOKEN_KEY],
     userId: response?.[AUTH_USER_ID_KEY],
     role,
-    expiresIn: Number(response?.[AUTH_EXPIRES_IN_KEY]),
+    expiresIn: normalizeExpiresIn(response?.[AUTH_EXPIRES_IN_KEY]),
     appType: response?.[AUTH_APP_TYPE_KEY] || response?.appName || getAppIdForRole(role)
   };
 }

@@ -25,7 +25,7 @@ const utilities = {
   title: 'Utilities',
   type: 'group',
   icon: icons.AppstoreAddOutlined,
-  roles: ['SYSTEM_ADMIN'],
+  roles: ['ADMIN'],
   children: [
     {
       id: 'util-typography',
@@ -33,7 +33,7 @@ const utilities = {
       type: 'item',
       url: '/typography',
       icon: icons.FontSizeOutlined,
-      roles: ['SYSTEM_ADMIN']
+      roles: ['ADMIN']
     },
     {
       id: 'util-color',
@@ -41,7 +41,7 @@ const utilities = {
       type: 'item',
       url: '/color',
       icon: icons.BgColorsOutlined,
-      roles: ['SYSTEM_ADMIN']
+      roles: ['ADMIN']
     },
     {
       id: 'util-shadow',
@@ -49,7 +49,7 @@ const utilities = {
       type: 'item',
       url: '/shadow',
       icon: icons.BarcodeOutlined,
-      roles: ['SYSTEM_ADMIN']
+      roles: ['ADMIN']
     }
   ]
 };

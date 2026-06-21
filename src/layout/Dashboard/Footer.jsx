@@ -7,7 +7,7 @@ export default function Footer() {
       direction={{ xs: 'column', sm: 'row' }}
       sx={{ gap: 1.5, alignItems: 'center', justifyContent: 'space-between', p: '24px 16px 0px', mt: 'auto' }}
     >
-      <Typography variant="caption">&copy; {new Date().getFullYear()} ShanAlert. All rights reserved.</Typography>
+      <Typography variant="caption">&copy; {new Date().getFullYear()} Hospus. All rights reserved.</Typography>
       <Stack direction="row" sx={{ gap: 1.5, alignItems: 'center', justifyContent: 'space-between' }} />
     </Stack>
   );

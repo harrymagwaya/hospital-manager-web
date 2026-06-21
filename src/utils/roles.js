@@ -3,50 +3,24 @@ export const USER_ROLES = {
   DOCTOR: 'DOCTOR',
   NURSE: 'NURSE',
   ADMIN: 'ADMIN',
-  HOSPITAL_ADMIN: 'HOSPITAL_ADMIN',
-  SYSTEM_ADMIN: 'ADMIN',
-  LOAN_ADMIN: 'DOCTOR',
-  LANDLORD: 'HOSPITAL_ADMIN',
-  TENANT: 'PATIENT'
-};
-
-const LEGACY_ROLE_MAP = {
-  SYSTEM_ADMIN: USER_ROLES.ADMIN,
-  LOAN_ADMIN: USER_ROLES.DOCTOR,
-  LANDLORD: USER_ROLES.HOSPITAL_ADMIN,
-  TENANT: USER_ROLES.PATIENT
-};
-
-const LEGACY_ALLOWED_ROLE_MAP = {
-  SYSTEM_ADMIN: [USER_ROLES.ADMIN],
-  LOAN_ADMIN: [USER_ROLES.DOCTOR, USER_ROLES.NURSE],
-  LANDLORD: [USER_ROLES.HOSPITAL_ADMIN],
-  TENANT: [USER_ROLES.PATIENT]
+  HOSPITAL_ADMIN: 'HOSPITAL_ADMIN'
 };
 
 export const ALLOWED_ROLES = [USER_ROLES.PATIENT, USER_ROLES.DOCTOR, USER_ROLES.NURSE, USER_ROLES.ADMIN, USER_ROLES.HOSPITAL_ADMIN];
 
 export function normalizeRole(role) {
-  if (!role) return role;
-  return LEGACY_ROLE_MAP[role] || role;
+  return role;
 }
 
 export function resolveAllowedRoles(allowedRoles = ALLOWED_ROLES) {
-  return Array.from(
-    new Set(
-      allowedRoles.flatMap((role) => {
-        const normalizedRole = normalizeRole(role);
-        return LEGACY_ALLOWED_ROLE_MAP[role] || LEGACY_ALLOWED_ROLE_MAP[normalizedRole] || [normalizedRole];
-      })
-    )
-  );
+  return Array.from(new Set(allowedRoles));
 }
 
 export const ROLE_ROUTE_BASES = {
   [USER_ROLES.ADMIN]: '/admin',
-  [USER_ROLES.DOCTOR]: '/loan',
-  [USER_ROLES.NURSE]: '/loan',
-  [USER_ROLES.HOSPITAL_ADMIN]: '/landlord',
+  [USER_ROLES.DOCTOR]: '/doctor',
+  [USER_ROLES.NURSE]: '/nurse',
+  [USER_ROLES.HOSPITAL_ADMIN]: '/hospital-admin',
   [USER_ROLES.PATIENT]: '/patient'
 };
 
@@ -60,9 +34,9 @@ export const ROLE_APP_IDS = {
 
 export const ROLE_DEFAULT_PATHS = {
   [USER_ROLES.ADMIN]: '/admin/dashboard/default',
-  [USER_ROLES.DOCTOR]: '/loan/dashboard/default',
-  [USER_ROLES.NURSE]: '/loan/dashboard/default',
-  [USER_ROLES.HOSPITAL_ADMIN]: '/landlord/dashboard/default',
+  [USER_ROLES.DOCTOR]: '/doctor/dashboard/default',
+  [USER_ROLES.NURSE]: '/nurse/dashboard/default',
+  [USER_ROLES.HOSPITAL_ADMIN]: '/hospital-admin/dashboard/default',
   [USER_ROLES.PATIENT]: '/patient/home'
 };
 
@@ -92,16 +66,13 @@ export function getPathForRole(role, path) {
   if (normalizedRole === USER_ROLES.PATIENT) {
     if (path === '/dashboard/default') return '/patient/home';
     if (path === '/profile') return '/patient/profile';
-    if (path === '/financial-records' || path === '/financial-records/my-records') return '/patient/payments';
   }
 
   const prefix = getRouteBaseForRole(normalizedRole);
 
   if (!prefix) return path;
 
-  const normalizedPath = path.replace(/^\/landlord(?=\/|$)/, '');
-
-  return `${prefix}${normalizedPath}`;
+  return `${prefix}${path}`;
 }
 
 export function canAccessRole(role, allowedRoles = ALLOWED_ROLES) {
@@ -114,6 +85,7 @@ export function roleMatches(role, allowedRoles = ALLOWED_ROLES) {
 }
 
 export const LOGIN_ROLE_OPTIONS = [
+  { value: USER_ROLES.ADMIN, label: 'System Admin', description: 'Platform administration and oversight access', app: 'ADMIN_APP' },
   { value: USER_ROLES.HOSPITAL_ADMIN, label: 'Hospital Admin', description: 'Hospital operations and staff access', app: 'HOSPITAL_APP' },
   { value: USER_ROLES.DOCTOR, label: 'Doctor', description: 'Clinical review and care workflow access', app: 'HOSPITAL_APP' },
   { value: USER_ROLES.NURSE, label: 'Nurse', description: 'Care team operational access', app: 'HOSPITAL_APP' },

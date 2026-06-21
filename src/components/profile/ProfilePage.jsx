@@ -11,8 +11,8 @@ import ProfileHeader from 'components/profile/ProfileHeader';
 import PersonalInformationCard from 'components/profile/PersonalCard';
 import SecurityCard from 'components/profile/SecurityCard';
 
-import TenantProfileSection from 'components/profile/TenantProfile';
-import LandlordProfileSection from 'components/profile/LandlordProfile';
+import PatientProfileSection from 'components/profile/PatientProfile';
+import HospitalAdminProfileSection from 'components/profile/HospitalAdminProfile';
 import AdminProfileSection from 'components/profile/AdminProfile';
 
 import { USER_ROLES } from 'utils/roles';
@@ -35,9 +35,9 @@ export default function ProfilePage() {
       </Grid>
 
       <Grid size={{ xs: 12, md: 8 }}>
-        {role === USER_ROLES.PATIENT && <TenantProfileSection />}
+        {role === USER_ROLES.PATIENT && <PatientProfileSection />}
 
-        {role === USER_ROLES.HOSPITAL_ADMIN && <LandlordProfileSection />}
+        {role === USER_ROLES.HOSPITAL_ADMIN && <HospitalAdminProfileSection />}
 
         {[USER_ROLES.ADMIN, USER_ROLES.DOCTOR, USER_ROLES.NURSE].includes(role) && <AdminProfileSection />}
       </Grid>

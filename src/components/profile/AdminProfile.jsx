@@ -7,9 +7,8 @@ import Typography from '@mui/material/Typography';
 
 import MainCard from 'components/MainCard';
 
-import { useLoanApplications } from 'api/loans';
-import { useProperties } from 'hooks/useProperty';
-import { useRentalProfiles } from 'hooks/useRentalProfle';
+import { useAlerts } from 'hooks/useEmergencyAlerts';
+import { useHospitals } from 'hooks/useHospitals';
 import { useUsers } from 'hooks/useUsers';
 
 function extractList(data) {
@@ -34,14 +33,12 @@ function AnalyticsCard({ title, value }) {
 
 export default function AdminProfileSection() {
   const { data: usersData } = useUsers({ size: 500 });
-  const { data: propertiesData } = useProperties({ size: 500 });
-  const { data: rentalProfilesData } = useRentalProfiles();
-  const { data: loans = [] } = useLoanApplications('ALL');
+  const { hospitals = [] } = useHospitals({ size: 500 });
+  const { data: alertsData } = useAlerts({ size: 500 });
 
   const users = extractList(usersData);
-  const properties = extractList(propertiesData);
-  const rentalProfiles = extractList(rentalProfilesData);
-  const activeProfiles = rentalProfiles.filter((profile) => profile.status === 'ACTIVE').length;
+  const alerts = extractList(alertsData);
+  const activeAlerts = alerts.filter((alert) => !['CANCELLED', 'COMPLETED', 'DISCHARGED'].includes(alert.status)).length;
 
   return (
     <Grid container spacing={3}>
@@ -50,22 +47,20 @@ export default function AdminProfileSection() {
       </Grid>
 
       <Grid size={{ xs: 12, md: 4 }}>
-        <AnalyticsCard title="Properties" value={properties.length} />
+        <AnalyticsCard title="Hospitals" value={hospitals.length} />
       </Grid>
 
       <Grid size={{ xs: 12, md: 4 }}>
-        <AnalyticsCard title="Loan Applications" value={loans.length} />
+        <AnalyticsCard title="Emergency Alerts" value={alerts.length} />
       </Grid>
 
       <Grid size={{ xs: 12, md: 4 }}>
-        <AnalyticsCard title="Active Rental Profiles" value={activeProfiles} />
+        <AnalyticsCard title="Active Alerts" value={activeAlerts} />
       </Grid>
 
       <Grid size={12}>
         <MainCard title="Administrator Access">
-          <Typography color="text.secondary">
-            Access platform analytics, behavioral scoring insights, eligibility monitoring, and user administration.
-          </Typography>
+          <Typography color="text.secondary">Access hospital analytics, emergency alert monitoring, and user administration.</Typography>
         </MainCard>
       </Grid>
     </Grid>

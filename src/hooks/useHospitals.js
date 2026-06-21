@@ -13,6 +13,21 @@ export const hospitalKeys = {
   bedOccupancy: (hospitalId) => [...hospitalKeys.all, 'bed-occupancy', hospitalId]
 };
 
+function getItemsFromPayload(payload) {
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.content)) return payload.content;
+  if (Array.isArray(payload?.items)) return payload.items;
+  if (Array.isArray(payload?.data)) return payload.data;
+  return [];
+}
+
+function getTotalElements(payload) {
+  if (typeof payload?.totalElements === 'number') return payload.totalElements;
+  if (typeof payload?.total === 'number') return payload.total;
+  if (Array.isArray(payload)) return payload.length;
+  return 0;
+}
+
 /**
  * POST /hospitals
  */
@@ -100,7 +115,7 @@ export function useHospitals(params = {}) {
     sort
   };
 
-  return useQuery({
+  const query = useQuery({
     queryKey: hospitalKeys.list(queryParams),
     queryFn: async () => {
       const response = await api.get(HOSPITALS_URL, {
@@ -111,6 +126,13 @@ export function useHospitals(params = {}) {
     },
     keepPreviousData: true
   });
+
+  return {
+    ...query,
+    hospitals: getItemsFromPayload(query.data),
+    totalElements: getTotalElements(query.data),
+    mutate: query.refetch
+  };
 }
 
 /**
@@ -142,7 +164,7 @@ export function useDiscoverHospitals(params = {}) {
  * GET /hospitals/{hospitalId}/patients
  */
 export function useHospitalPatients(hospitalId) {
-  return useQuery({
+  const query = useQuery({
     queryKey: hospitalKeys.patients(hospitalId),
     queryFn: async () => {
       const response = await api.get(`${HOSPITALS_URL}/${hospitalId}/patients`);
@@ -150,13 +172,19 @@ export function useHospitalPatients(hospitalId) {
     },
     enabled: Boolean(hospitalId)
   });
+
+  return {
+    ...query,
+    patients: getItemsFromPayload(query.data),
+    mutate: query.refetch
+  };
 }
 
 /**
  * GET /hospitals/{hospitalId}/beds/occupancy
  */
 export function useHospitalBedOccupancy(hospitalId) {
-  return useQuery({
+  const query = useQuery({
     queryKey: hospitalKeys.bedOccupancy(hospitalId),
     queryFn: async () => {
       const response = await api.get(`${HOSPITALS_URL}/${hospitalId}/beds/occupancy`);
@@ -165,6 +193,12 @@ export function useHospitalBedOccupancy(hospitalId) {
     },
     enabled: Boolean(hospitalId)
   });
+
+  return {
+    ...query,
+    beds: getItemsFromPayload(query.data),
+    mutate: query.refetch
+  };
 }
 
 /**

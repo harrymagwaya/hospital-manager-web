@@ -21,8 +21,11 @@ export function getAppIdForPath(path, fallbackRole = USER_ROLES.ADMIN) {
 
   if (normalizedPath === '/patient' || normalizedPath.startsWith('/patient/')) return getAppIdForRole(USER_ROLES.PATIENT);
   if (normalizedPath === '/admin' || normalizedPath.startsWith('/admin/')) return getAppIdForRole(USER_ROLES.ADMIN);
-  if (normalizedPath === '/loan' || normalizedPath.startsWith('/loan/')) return getAppIdForRole(USER_ROLES.DOCTOR);
-  if (normalizedPath === '/landlord' || normalizedPath.startsWith('/landlord/')) return getAppIdForRole(USER_ROLES.HOSPITAL_ADMIN);
+  if (normalizedPath === '/doctor' || normalizedPath.startsWith('/doctor/')) return getAppIdForRole(USER_ROLES.DOCTOR);
+  if (normalizedPath === '/nurse' || normalizedPath.startsWith('/nurse/')) return getAppIdForRole(USER_ROLES.NURSE);
+  if (normalizedPath === '/hospital-admin' || normalizedPath.startsWith('/hospital-admin/')) {
+    return getAppIdForRole(USER_ROLES.HOSPITAL_ADMIN);
+  }
 
   return getAppIdForRole(fallbackRole);
 }

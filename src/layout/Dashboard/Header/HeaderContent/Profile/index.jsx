@@ -30,7 +30,8 @@ import avatar1 from 'assets/images/users/avatar-1.png';
 export default function Profile() {
   const { logout, role, userId } = useAuth();
   const { data: userProfile } = useUserProfile();
-  const displayName = [userProfile?.firstName, userProfile?.lastName].filter(Boolean).join(' ') || userProfile?.username || role || 'Portal User';
+  const displayName =
+    [userProfile?.firstName, userProfile?.lastName].filter(Boolean).join(' ') || userProfile?.username || role || 'Portal User';
   const displayMeta = userProfile?.email || userId || 'Authenticated';
   const avatarSrc = userProfile?.avatar || userProfile?.avatarUrl || avatar1;
 

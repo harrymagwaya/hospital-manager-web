@@ -12,6 +12,21 @@ export const doctorKeys = {
   access: (doctorId, hospitalId) => [...doctorKeys.all, 'access', doctorId, hospitalId]
 };
 
+function getItemsFromPayload(payload) {
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.content)) return payload.content;
+  if (Array.isArray(payload?.items)) return payload.items;
+  if (Array.isArray(payload?.data)) return payload.data;
+  return [];
+}
+
+function getTotalElements(payload) {
+  if (typeof payload?.totalElements === 'number') return payload.totalElements;
+  if (typeof payload?.total === 'number') return payload.total;
+  if (Array.isArray(payload)) return payload.length;
+  return 0;
+}
+
 /**
  * GET /doctors
  */
@@ -24,7 +39,7 @@ export function useDoctors(params = {}) {
     sort
   };
 
-  return useQuery({
+  const query = useQuery({
     queryKey: doctorKeys.list(queryParams),
     queryFn: async () => {
       const response = await api.get(DOCTORS_URL, {
@@ -35,6 +50,13 @@ export function useDoctors(params = {}) {
     },
     keepPreviousData: true
   });
+
+  return {
+    ...query,
+    doctors: getItemsFromPayload(query.data),
+    totalElements: getTotalElements(query.data),
+    mutate: query.refetch
+  };
 }
 
 /**

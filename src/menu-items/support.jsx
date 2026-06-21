@@ -14,7 +14,7 @@ const support = {
   title: 'Support',
   type: 'group',
   icon: icons.QuestionOutlined,
-  roles: ['SYSTEM_ADMIN'],
+  roles: ['ADMIN'],
   children: [
     {
       id: 'sample-page',
@@ -22,7 +22,7 @@ const support = {
       type: 'item',
       url: '/sample-page',
       icon: icons.ChromeOutlined,
-      roles: ['SYSTEM_ADMIN']
+      roles: ['ADMIN']
     },
     {
       id: 'documentation',
@@ -32,7 +32,7 @@ const support = {
       icon: icons.QuestionOutlined,
       external: true,
       target: true,
-      roles: ['SYSTEM_ADMIN']
+      roles: ['ADMIN']
     }
   ]
 };

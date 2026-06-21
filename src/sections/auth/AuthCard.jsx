@@ -11,17 +11,26 @@ import MainCard from 'components/MainCard';
 
 export default function AuthCard({ children, ...other }) {
   const theme = useTheme();
- 
+
   return (
     <MainCard
-      sx={{ maxWidth: { xs: 400, sm: 475 }, margin: { xs: 2.5, md: 3 }, '& > *': { flexGrow: 1, flexBasis: '50%' } }}
+      sx={{
+        width: '100%',
+        maxWidth: 480,
+        borderRadius: 3,
+        bgcolor: 'rgba(255, 255, 255, 0.94)',
+        backdropFilter: 'blur(18px)',
+        border: '1px solid rgba(255, 255, 255, 0.8)',
+        boxShadow: '0 28px 80px rgba(74, 22, 22, 0.16)',
+        '& > *': { flexGrow: 1, flexBasis: '50%' }
+      }}
       content={false}
       {...other}
       border={false}
       boxShadow
       shadow={theme.vars.customShadows.z1}
     >
-      <Box sx={{ p: { xs: 2, sm: 3, md: 4, xl: 5 } }}>{children}</Box>
+      <Box sx={{ p: { xs: 3, sm: 4.5, md: 5 } }}>{children}</Box>
     </MainCard>
   );
 }

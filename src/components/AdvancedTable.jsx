@@ -129,7 +129,7 @@ export default function AdvancedTable({
         loading={loading}
         rowClassName={() => 'advanced-table-row'}
         size="large"
-        scroll={{ x: "100%" }}
+        scroll={{ x: '100%' }}
         style={{
           borderRadius: 16,
           overflow: 'hidden'

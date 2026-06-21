@@ -52,10 +52,10 @@ export default function LogoMain() {
             lineHeight: 1
           }}
         >
-          ShanAlert
+          Hospus
         </Typography>
         <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-          Hospital Manager
+          Hospital Operations
         </Typography>
       </Box>
     </Box>

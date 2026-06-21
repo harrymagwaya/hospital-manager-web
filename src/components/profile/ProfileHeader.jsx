@@ -46,7 +46,6 @@ export default function ProfileHeader() {
             {appType && <Chip label={appType} variant="outlined" />}
           </Stack>
         </Box>
-
       </Stack>
     </MainCard>
   );

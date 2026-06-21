@@ -10,6 +10,21 @@ export const patientKeys = {
   detail: (id) => [...patientKeys.all, 'detail', id]
 };
 
+function getItemsFromPayload(payload) {
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.content)) return payload.content;
+  if (Array.isArray(payload?.items)) return payload.items;
+  if (Array.isArray(payload?.data)) return payload.data;
+  return [];
+}
+
+function getTotalElements(payload) {
+  if (typeof payload?.totalElements === 'number') return payload.totalElements;
+  if (typeof payload?.total === 'number') return payload.total;
+  if (Array.isArray(payload)) return payload.length;
+  return 0;
+}
+
 /**
  * GET /patients
  */
@@ -22,7 +37,7 @@ export function usePatients(params = {}) {
     sort
   };
 
-  return useQuery({
+  const query = useQuery({
     queryKey: patientKeys.list(queryParams),
     queryFn: async () => {
       const response = await api.get(PATIENTS_URL, {
@@ -33,6 +48,13 @@ export function usePatients(params = {}) {
     },
     keepPreviousData: true
   });
+
+  return {
+    ...query,
+    patients: getItemsFromPayload(query.data),
+    totalElements: getTotalElements(query.data),
+    mutate: query.refetch
+  };
 }
 
 /**
