@@ -6,6 +6,7 @@ import dashboard from './dashboard';
 import doctors from './doctors';
 import hospitalAdmins from './hospitalAdmins';
 import hospitals from './hospitals';
+import patients from './patients';
 import profile from './profile';
 import support from './support';
 import users from './users';
@@ -15,7 +16,7 @@ import { canAccessRole, getPathForRole } from 'utils/roles';
 // ==============================|| MENU ITEMS ||============================== //
 
 const menuItems = {
-  items: [dashboard, alerts, hospitals, beds, bedAdmissions, doctors, hospitalAdmins, users, profile, utilities, support]
+  items: [dashboard, alerts, hospitals, beds, bedAdmissions, doctors, hospitalAdmins, patients, users, profile, utilities, support]
 };
 
 function applyRoleUrls(role, item) {

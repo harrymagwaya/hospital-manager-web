@@ -34,11 +34,12 @@ import {
 import EyeOutlined from '@ant-design/icons/EyeOutlined';
 import EditOutlined from '@ant-design/icons/EditOutlined';
 import DeleteOutlined from '@ant-design/icons/DeleteOutlined';
+import DownloadOutlined from '@ant-design/icons/DownloadOutlined';
 import ReloadOutlined from '@ant-design/icons/ReloadOutlined';
 import UserOutlined from '@ant-design/icons/UserOutlined';
 
 // hooks
-import { useDeletePatient, usePatients, useUpdatePatient } from '../../hooks/usePatients';
+import { useDeletePatient, usePatient, usePatients, useUpdatePatient } from '../../hooks/usePatients';
 
 const BLOOD_GROUPS = ['A_POSITIVE', 'A_NEGATIVE', 'B_POSITIVE', 'B_NEGATIVE', 'AB_POSITIVE', 'AB_NEGATIVE', 'O_POSITIVE', 'O_NEGATIVE'];
 
@@ -92,114 +93,227 @@ function formatValue(value) {
   return String(value).replaceAll('_', ' ');
 }
 
+function getCurrentMedications(patient) {
+  return patient?.currentMedications || patient?.currentMedication || patient?.medications;
+}
+
+function getAddressLine(address) {
+  if (!address) return null;
+
+  return [address.line1, address.line2, address.street, address.city, address.district, address.state, address.country, address.postalCode]
+    .filter(Boolean)
+    .join(', ');
+}
+
+function buildPatientExport(patient) {
+  return {
+    id: getPatientId(patient),
+    username: patient?.username || patient?.user?.username || null,
+    name: getName(patient),
+    email: getEmail(patient),
+    phoneNumber: getPhone(patient),
+    role: patient?.role || patient?.user?.role || null,
+    dateOfBirth: patient?.dateOfBirth || null,
+    gender: patient?.gender || patient?.user?.gender || null,
+    bloodGroup: patient?.bloodGroup || patient?.bloodType || null,
+    weightKg: patient?.weightKg || null,
+    heightCm: patient?.heightCm || null,
+    medicalRecords: {
+      medicalHistory: patient?.medicalHistory || null,
+      allergies: patient?.allergies || null,
+      chronicConditions: patient?.chronicConditions || patient?.conditions || null,
+      currentMedications: getCurrentMedications(patient) || null
+    },
+    nextOfKin: {
+      name: patient?.nextOfKinName || patient?.emergencyContactName || null,
+      phone: patient?.nextOfKinPhone || patient?.emergencyContactPhone || patient?.emergencyContact || null,
+      relationship: patient?.nextOfKinRelationship || null
+    },
+    insurance: {
+      provider: patient?.insuranceProvider || null,
+      policyNumber: patient?.insurancePolicyNumber || null
+    },
+    address: patient?.address || null
+  };
+}
+
+function exportPatientRecord(patient) {
+  if (!patient) return;
+
+  const payload = buildPatientExport(patient);
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `patient-${payload.id || 'record'}-medical-record.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+function InfoLine({ label, value }) {
+  return (
+    <Box>
+      <Typography variant="caption" color="text.secondary">
+        {label}
+      </Typography>
+      <Typography fontWeight={600}>{formatValue(value)}</Typography>
+    </Box>
+  );
+}
+
+function ExpandableRecordSection({ title, children, defaultOpen = false }) {
+  return (
+    <Paper
+      component="details"
+      variant="outlined"
+      open={defaultOpen}
+      sx={{
+        borderRadius: 1,
+        '& summary': {
+          cursor: 'pointer',
+          px: 2,
+          py: 1.5
+        }
+      }}
+    >
+      <Typography component="summary" variant="subtitle2" fontWeight={800}>
+        {title}
+      </Typography>
+      <Box sx={{ px: 2, pb: 2 }}>{children}</Box>
+    </Paper>
+  );
+}
+
 function PatientDetailsDrawer({ open, onClose, patient, onEdit }) {
+  const patientId = getPatientId(patient);
+  const { data: patientDetails, isLoading, isFetching, isError, error } = usePatient(patientId);
+  const fullPatient = patientDetails || patient;
+
   return (
     <Drawer anchor="right" open={open} onClose={onClose}>
       <Box sx={{ width: 460, p: 3 }}>
         <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2}>
-          <Typography variant="h5" fontWeight={800}>
-            Patient Details
-          </Typography>
+          <Box>
+            <Typography variant="h5" fontWeight={800}>
+              Patient Details
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              {patientId ? `Loaded with GET /patients/${patientId}` : 'Select a patient record'}
+            </Typography>
+          </Box>
 
-          <Button size="small" variant="outlined" onClick={onEdit}>
-            Edit Medical Data
-          </Button>
+          <Stack direction="row" spacing={1}>
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<DownloadOutlined />}
+              onClick={() => exportPatientRecord(fullPatient)}
+              disabled={!fullPatient}
+            >
+              Export
+            </Button>
+            <Button size="small" variant="outlined" onClick={onEdit} disabled={!fullPatient}>
+              Edit
+            </Button>
+          </Stack>
         </Stack>
 
         <Divider sx={{ my: 2 }} />
 
-        {!patient ? (
+        {!patientId ? (
           <Alert severity="info">Select a patient to view details.</Alert>
+        ) : isLoading && !fullPatient ? (
+          <Stack alignItems="center" sx={{ py: 5 }}>
+            <CircularProgress size={28} />
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+              Loading patient record...
+            </Typography>
+          </Stack>
         ) : (
           <Stack spacing={2.5}>
+            {isError && (
+              <Alert severity="error">
+                {error?.response?.data?.message || 'Failed to load the full patient record. Showing available list data.'}
+              </Alert>
+            )}
+
             <Stack direction="row" spacing={2} alignItems="center">
-              <Avatar sx={{ width: 56, height: 56 }}>{getInitials(getName(patient)) || <UserOutlined />}</Avatar>
+              <Avatar sx={{ width: 56, height: 56 }}>{getInitials(getName(fullPatient)) || <UserOutlined />}</Avatar>
 
               <Box>
                 <Typography variant="h6" fontWeight={800}>
-                  {getName(patient)}
+                  {getName(fullPatient)}
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  {getEmail(patient)}
+                  {getEmail(fullPatient)}
                 </Typography>
+                {isFetching && <Chip size="small" label="Updating..." sx={{ mt: 0.75 }} />}
               </Box>
             </Stack>
 
             <Divider />
 
             <Grid container spacing={2}>
-              <Grid item xs={12}>
-                <Typography variant="caption" color="text.secondary">
-                  Phone Number
-                </Typography>
-                <Typography fontWeight={600}>{getPhone(patient)}</Typography>
+              <Grid size={12}>
+                <InfoLine label="Phone Number" value={getPhone(fullPatient)} />
               </Grid>
 
-              <Grid item xs={6}>
-                <Typography variant="caption" color="text.secondary">
-                  Gender
-                </Typography>
-                <Typography fontWeight={600}>{formatValue(getGender(patient))}</Typography>
+              <Grid size={6}>
+                <InfoLine label="Gender" value={getGender(fullPatient)} />
               </Grid>
 
-              <Grid item xs={6}>
-                <Typography variant="caption" color="text.secondary">
-                  Blood Group
-                </Typography>
-                <Typography fontWeight={600}>{formatValue(getBloodGroup(patient))}</Typography>
+              <Grid size={6}>
+                <InfoLine label="Blood Group" value={getBloodGroup(fullPatient)} />
               </Grid>
 
-              <Grid item xs={12}>
-                <Typography variant="caption" color="text.secondary">
-                  Emergency Contact
-                </Typography>
-                <Typography fontWeight={600}>{getEmergencyContact(patient)}</Typography>
+              <Grid size={6}>
+                <InfoLine label="Date of Birth" value={fullPatient?.dateOfBirth} />
+              </Grid>
+
+              <Grid size={6}>
+                <InfoLine label="Emergency Contact" value={getEmergencyContact(fullPatient)} />
               </Grid>
             </Grid>
 
             <Divider />
 
-            <Box>
-              <Typography variant="subtitle2" fontWeight={800} sx={{ mb: 1 }}>
-                Medical History
-              </Typography>
+            <ExpandableRecordSection title="Medical Records" defaultOpen>
+              <Stack spacing={1.5}>
+                <InfoLine label="Allergies" value={fullPatient?.allergies} />
+                <InfoLine label="Chronic Conditions" value={fullPatient?.chronicConditions || fullPatient?.conditions} />
+                <InfoLine label="Current Medications" value={getCurrentMedications(fullPatient)} />
+                <InfoLine label="Medical History" value={fullPatient?.medicalHistory} />
+              </Stack>
+            </ExpandableRecordSection>
 
-              <Paper variant="outlined" sx={{ p: 2 }}>
-                <Typography variant="body2">{patient?.medicalHistory || 'No medical history provided.'}</Typography>
-              </Paper>
-            </Box>
+            <ExpandableRecordSection title="Vitals">
+              <Grid container spacing={2}>
+                <Grid size={6}>
+                  <InfoLine label="Weight" value={fullPatient?.weightKg ? `${fullPatient.weightKg} kg` : null} />
+                </Grid>
+                <Grid size={6}>
+                  <InfoLine label="Height" value={fullPatient?.heightCm ? `${fullPatient.heightCm} cm` : null} />
+                </Grid>
+              </Grid>
+            </ExpandableRecordSection>
 
-            <Box>
-              <Typography variant="subtitle2" fontWeight={800} sx={{ mb: 1 }}>
-                Allergies
-              </Typography>
+            <ExpandableRecordSection title="Next of Kin">
+              <Stack spacing={1.5}>
+                <InfoLine label="Name" value={fullPatient?.nextOfKinName || fullPatient?.emergencyContactName} />
+                <InfoLine label="Phone" value={getEmergencyContact(fullPatient)} />
+                <InfoLine label="Relationship" value={fullPatient?.nextOfKinRelationship} />
+              </Stack>
+            </ExpandableRecordSection>
 
-              <Paper variant="outlined" sx={{ p: 2 }}>
-                <Typography variant="body2">{patient?.allergies || 'No allergies provided.'}</Typography>
-              </Paper>
-            </Box>
-
-            <Box>
-              <Typography variant="subtitle2" fontWeight={800} sx={{ mb: 1 }}>
-                Current Medication
-              </Typography>
-
-              <Paper variant="outlined" sx={{ p: 2 }}>
-                <Typography variant="body2">{patient?.currentMedication || patient?.medications || 'No medication provided.'}</Typography>
-              </Paper>
-            </Box>
-
-            <Box>
-              <Typography variant="subtitle2" fontWeight={800} sx={{ mb: 1 }}>
-                Chronic Conditions
-              </Typography>
-
-              <Paper variant="outlined" sx={{ p: 2 }}>
-                <Typography variant="body2">
-                  {patient?.chronicConditions || patient?.conditions || 'No chronic conditions provided.'}
-                </Typography>
-              </Paper>
-            </Box>
+            <ExpandableRecordSection title="Insurance and Address">
+              <Stack spacing={1.5}>
+                <InfoLine label="Insurance Provider" value={fullPatient?.insuranceProvider} />
+                <InfoLine label="Policy Number" value={fullPatient?.insurancePolicyNumber} />
+                <InfoLine label="Address" value={getAddressLine(fullPatient?.address)} />
+              </Stack>
+            </ExpandableRecordSection>
           </Stack>
         )}
       </Box>
@@ -474,7 +588,7 @@ export default function PatientsPage() {
                 patients.map((patient) => {
                   const name = getName(patient);
                   const hasMedicalData =
-                    patient?.medicalHistory || patient?.allergies || patient?.currentMedication || patient?.chronicConditions;
+                    patient?.medicalHistory || patient?.allergies || getCurrentMedications(patient) || patient?.chronicConditions;
 
                   return (
                     <TableRow key={getPatientId(patient)} hover>

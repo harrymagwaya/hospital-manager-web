@@ -1,910 +1,718 @@
-import { useState, useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 // material-ui
-import Alert from '@mui/material/Alert';
-import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
+import Drawer from '@mui/material/Drawer';
 import Divider from '@mui/material/Divider';
 import Grid from '@mui/material/Grid';
-import LinearProgress from '@mui/material/LinearProgress';
+import IconButton from '@mui/material/IconButton';
+import InputAdornment from '@mui/material/InputAdornment';
+import MenuItem from '@mui/material/MenuItem';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
-import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
-import Tabs from '@mui/material/Tabs';
-import Tab from '@mui/material/Tab';
-import Badge from '@mui/material/Badge';
-import IconButton from '@mui/material/IconButton';
+import Typography from '@mui/material/Typography';
+import Alert from '@mui/material/Alert';
+import Skeleton from '@mui/material/Skeleton';
 import Tooltip from '@mui/material/Tooltip';
-import { alpha, useTheme } from '@mui/material/styles';
+import { alpha } from '@mui/material/styles';
 
 // icons
 import BellOutlined from '@ant-design/icons/BellOutlined';
-import CheckCircleOutlined from '@ant-design/icons/CheckCircleOutlined';
-import ExclamationCircleOutlined from '@ant-design/icons/ExclamationCircleOutlined';
-import CloseCircleOutlined from '@ant-design/icons/CloseCircleOutlined';
 import ClockCircleOutlined from '@ant-design/icons/ClockCircleOutlined';
-import WarningOutlined from '@ant-design/icons/WarningOutlined';
-import InfoCircleOutlined from '@ant-design/icons/InfoCircleOutlined';
+import CloseOutlined from '@ant-design/icons/CloseOutlined';
+import CloseCircleOutlined from '@ant-design/icons/CloseCircleOutlined';
 import EyeOutlined from '@ant-design/icons/EyeOutlined';
-import FilterOutlined from '@ant-design/icons/FilterOutlined';
 import ReloadOutlined from '@ant-design/icons/ReloadOutlined';
-import ArrowRightOutlined from '@ant-design/icons/ArrowRightOutlined';
 import SearchOutlined from '@ant-design/icons/SearchOutlined';
-import DashboardOutlined from '@ant-design/icons/DashboardOutlined';
-import HospitalOutlined from '@ant-design/icons/HospitalOutlined';
-import UserOutlined from '@ant-design/icons/UserOutlined';
+import CheckCircleOutlined from '@ant-design/icons/CheckCircleOutlined';
+import CarOutlined from '@ant-design/icons/CarOutlined';
+import MedicineBoxOutlined from '@ant-design/icons/MedicineBoxOutlined';
+import WarningOutlined from '@ant-design/icons/WarningOutlined';
 
-// ==============================|| CONSTANTS ||============================== //
-
-const ALERT_SEVERITY = {
-  CRITICAL: {
-    label: 'CRITICAL',
-    tone: '#dc2626',
-    bg: alpha('#dc2626', 0.06),
-    border: alpha('#dc2626', 0.15),
-    icon: <CloseCircleOutlined />
-  },
-  HIGH: {
-    label: 'HIGH',
-    tone: '#ea580c',
-    bg: alpha('#ea580c', 0.06),
-    border: alpha('#ea580c', 0.15),
-    icon: <ExclamationCircleOutlined />
-  },
-  MEDIUM: {
-    label: 'MEDIUM',
-    tone: '#d97706',
-    bg: alpha('#d97706', 0.06),
-    border: alpha('#d97706', 0.15),
-    icon: <WarningOutlined />
-  },
-  LOW: {
-    label: 'LOW',
-    tone: '#2563eb',
-    bg: alpha('#2563eb', 0.06),
-    border: alpha('#2563eb', 0.15),
-    icon: <InfoCircleOutlined />
-  }
-};
-
-const ALERT_STATUS = {
-  ACTIVE: {
-    label: 'Active',
-    tone: '#dc2626',
-    bg: alpha('#dc2626', 0.06),
-    border: alpha('#dc2626', 0.15)
-  },
-  ACKNOWLEDGED: {
-    label: 'Acknowledged',
-    tone: '#d97706',
-    bg: alpha('#d97706', 0.06),
-    border: alpha('#d97706', 0.15)
-  },
-  RESOLVED: {
-    label: 'Resolved',
-    tone: '#059669',
-    bg: alpha('#059669', 0.06),
-    border: alpha('#059669', 0.15)
-  },
-  SILENCED: {
-    label: 'Silenced',
-    tone: '#6b7280',
-    bg: alpha('#6b7280', 0.06),
-    border: alpha('#6b7280', 0.15)
-  }
-};
-
-const ALERT_CATEGORIES = [
-  { key: 'BED_CAPACITY', label: 'Bed Capacity', color: '#dc2626' },
-  { key: 'STAFF_SHORTAGE', label: 'Staff Shortage', color: '#d97706' },
-  { key: 'EQUIPMENT_FAILURE', label: 'Equipment', color: '#2563eb' },
-  { key: 'SECURITY', label: 'Security', color: '#7c3aed' },
-  { key: 'SYSTEM', label: 'System', color: '#6b7280' }
-];
-
-// ==============================|| MOCK DATA ||============================== //
-
-const MOCK_ALERTS = [
-  {
-    id: 'alt-001',
-    title: 'ICU bed capacity at 95%',
-    message: 'Central General Hospital ICU has only 1 available bed out of 20',
-    severity: 'CRITICAL',
-    status: 'ACTIVE',
-    category: 'BED_CAPACITY',
-    hospitalId: 'hosp-001',
-    hospitalName: 'Central General Hospital',
-    triggeredAt: '2026-06-21T09:15:00Z',
-    acknowledgedAt: null,
-    resolvedAt: null,
-    assignedTo: null,
-    source: 'BedMonitor'
-  },
-  {
-    id: 'alt-002',
-    title: 'Emergency ward staff shortage',
-    message: 'Only 2 nurses on duty for 15 patients in ER',
-    severity: 'HIGH',
-    status: 'ACTIVE',
-    category: 'STAFF_SHORTAGE',
-    hospitalId: 'hosp-001',
-    hospitalName: 'Central General Hospital',
-    triggeredAt: '2026-06-21T08:30:00Z',
-    acknowledgedAt: null,
-    resolvedAt: null,
-    assignedTo: null,
-    source: 'StaffScheduler'
-  },
-  {
-    id: 'alt-003',
-    title: 'MRI scanner maintenance overdue',
-    message: 'MRI-3 at Metro Medical has exceeded scheduled maintenance by 5 days',
-    severity: 'MEDIUM',
-    status: 'ACKNOWLEDGED',
-    category: 'EQUIPMENT_FAILURE',
-    hospitalId: 'hosp-002',
-    hospitalName: 'Metro Medical Center',
-    triggeredAt: '2026-06-20T14:00:00Z',
-    acknowledgedAt: '2026-06-20T15:30:00Z',
-    resolvedAt: null,
-    assignedTo: 'Dr. Sarah Chen',
-    source: 'EquipmentTracker'
-  },
-  {
-    id: 'alt-004',
-    title: 'General ward capacity warning',
-    message: 'General ward at 82% capacity — 3 beds remaining',
-    severity: 'MEDIUM',
-    status: 'ACTIVE',
-    category: 'BED_CAPACITY',
-    hospitalId: 'hosp-002',
-    hospitalName: 'Metro Medical Center',
-    triggeredAt: '2026-06-21T07:00:00Z',
-    acknowledgedAt: null,
-    resolvedAt: null,
-    assignedTo: null,
-    source: 'BedMonitor'
-  },
-  {
-    id: 'alt-005',
-    title: 'Unauthorized access attempt',
-    message: 'Multiple failed badge swipes at pharmacy entrance',
-    severity: 'HIGH',
-    status: 'RESOLVED',
-    category: 'SECURITY',
-    hospitalId: 'hosp-001',
-    hospitalName: 'Central General Hospital',
-    triggeredAt: '2026-06-19T22:00:00Z',
-    acknowledgedAt: '2026-06-19T22:15:00Z',
-    resolvedAt: '2026-06-19T22:45:00Z',
-    assignedTo: 'Security Team',
-    source: 'AccessControl'
-  },
-  {
-    id: 'alt-006',
-    title: 'Database connection latency',
-    message: 'Patient record DB response time > 2000ms for 10 minutes',
-    severity: 'LOW',
-    status: 'SILENCED',
-    category: 'SYSTEM',
-    hospitalId: 'hosp-001',
-    hospitalName: 'Central General Hospital',
-    triggeredAt: '2026-06-21T06:00:00Z',
-    acknowledgedAt: '2026-06-21T06:05:00Z',
-    resolvedAt: null,
-    assignedTo: 'DevOps Team',
-    source: 'SystemMonitor'
-  },
-  {
-    id: 'alt-007',
-    title: 'Maternity ward nearing capacity',
-    message: 'Maternity ward at 88% — 2 beds remaining',
-    severity: 'MEDIUM',
-    status: 'ACTIVE',
-    category: 'BED_CAPACITY',
-    hospitalId: 'hosp-002',
-    hospitalName: 'Metro Medical Center',
-    triggeredAt: '2026-06-21T10:00:00Z',
-    acknowledgedAt: null,
-    resolvedAt: null,
-    assignedTo: null,
-    source: 'BedMonitor'
-  },
-  {
-    id: 'alt-008',
-    title: 'Ventilator V-204 malfunction',
-    message: 'Intermittent pressure readings on ventilator in ICU-204',
-    severity: 'CRITICAL',
-    status: 'ACKNOWLEDGED',
-    category: 'EQUIPMENT_FAILURE',
-    hospitalId: 'hosp-001',
-    hospitalName: 'Central General Hospital',
-    triggeredAt: '2026-06-21T05:30:00Z',
-    acknowledgedAt: '2026-06-21T06:00:00Z',
-    resolvedAt: null,
-    assignedTo: 'Biomedical Team',
-    source: 'EquipmentTracker'
-  }
-];
+import { useAlerts } from 'hooks/useEmergencyAlerts';
 
 // ==============================|| HELPERS ||============================== //
 
-function getSeverityMeta(severity) {
-  return ALERT_SEVERITY[severity] || ALERT_SEVERITY.LOW;
+function extractAlerts(payload) {
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.content)) return payload.content;
+  if (Array.isArray(payload?.items)) return payload.items;
+  if (Array.isArray(payload?.data)) return payload.data;
+  return [];
 }
 
 function getStatusMeta(status) {
-  return ALERT_STATUS[status] || ALERT_STATUS.ACTIVE;
+  switch (status) {
+    case 'PENDING':
+      return {
+        label: 'Pending',
+        color: '#d97706',
+        bg: alpha('#d97706', 0.08),
+        border: alpha('#d97706', 0.22),
+        icon: <ClockCircleOutlined />
+      };
+
+    case 'BOOKED':
+    case 'ACCEPTED':
+      return {
+        label: 'Accepted',
+        color: '#2563eb',
+        bg: alpha('#2563eb', 0.08),
+        border: alpha('#2563eb', 0.22),
+        icon: <CheckCircleOutlined />
+      };
+
+    case 'ON_THE_WAY':
+      return {
+        label: 'On The Way',
+        color: '#2563eb',
+        bg: alpha('#2563eb', 0.08),
+        border: alpha('#2563eb', 0.22),
+        icon: <CarOutlined />
+      };
+
+    case 'ARRIVED':
+      return {
+        label: 'Arrived',
+        color: '#059669',
+        bg: alpha('#059669', 0.08),
+        border: alpha('#059669', 0.22),
+        icon: <MedicineBoxOutlined />
+      };
+
+    case 'FAILED':
+    case 'CANCELLED':
+    case 'REJECTED':
+      return {
+        label: status === 'FAILED' ? 'Failed' : status === 'REJECTED' ? 'Rejected' : 'Cancelled',
+        color: '#dc2626',
+        bg: alpha('#dc2626', 0.08),
+        border: alpha('#dc2626', 0.22),
+        icon: <CloseCircleOutlined />
+      };
+
+    default:
+      return {
+        label: status || 'Unknown',
+        color: '#6b7280',
+        bg: alpha('#6b7280', 0.08),
+        border: alpha('#6b7280', 0.22),
+        icon: <WarningOutlined />
+      };
+  }
 }
 
-function getCategoryMeta(category) {
-  return ALERT_CATEGORIES.find((c) => c.key === category) || ALERT_CATEGORIES[4];
+function getBedTypeColor(type) {
+  switch (type) {
+    case 'ICU':
+      return '#dc2626';
+    case 'HDU':
+      return '#ea580c';
+    case 'EMERGENCY':
+      return '#d97706';
+    case 'PRIVATE':
+      return '#2563eb';
+    case 'MATERNITY':
+      return '#7c3aed';
+    case 'GENERAL':
+    default:
+      return '#059669';
+  }
 }
 
-function formatTimeAgo(date) {
-  if (!date) return '—';
+function formatDateTime(value) {
+  if (!value) return '—';
+
+  try {
+    return new Date(value).toLocaleString();
+  } catch {
+    return '—';
+  }
+}
+
+function formatTimeAgo(value) {
+  if (!value) return '—';
+
   const now = new Date();
-  const then = new Date(date);
+  const then = new Date(value);
   const diff = Math.floor((now - then) / 1000);
-  if (diff < 60) return 'just now';
-  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-  return `${Math.floor(diff / 86400)}d ago`;
+
+  if (Number.isNaN(diff)) return '—';
+  if (diff < 60) return 'Just now';
+  if (diff < 3600) return `${Math.floor(diff / 60)} min ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)} hrs ago`;
+  return `${Math.floor(diff / 86400)} days ago`;
 }
 
-function formatDateTime(date) {
-  if (!date) return '—';
-  return new Date(date).toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
+function normalizeAlert(alert, index) {
+  return {
+    ...alert,
+    id: alert?.id || alert?.alertId || `alert-${index}`,
+    patientId: alert?.patientId || alert?.patient?.id,
+    hospitalId: alert?.hospitalId || alert?.hospital?.id,
+    hospitalName: alert?.hospitalName || alert?.hospital?.name || 'Unknown Hospital',
+    requestedBedType: alert?.requestedBedType || alert?.bedType || 'GENERAL',
+    status: alert?.status || 'PENDING',
+    estimatedArrivalTimeMinutes: alert?.estimatedArrivalTimeMinutes ?? alert?.etaMinutes,
+    patientNotes: alert?.patientNotes || alert?.notes || alert?.message || 'No patient notes provided',
+    createdAt: alert?.createdAt || alert?.triggeredAt || alert?.requestedAt || new Date().toISOString()
+  };
 }
 
-// ==============================|| COMPONENTS ||============================== //
+// ==============================|| STATUS CHIP ||============================== //
 
-function SeverityBadge({ severity }) {
-  const meta = getSeverityMeta(severity);
-  return (
-    <Box
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 0.75,
-        px: 1.5,
-        py: 0.5,
-        borderRadius: 0.5,
-        backgroundColor: meta.bg,
-        border: '1px solid',
-        borderColor: meta.border
-      }}
-    >
-      <Box sx={{ color: meta.tone, fontSize: 12, display: 'flex', alignItems: 'center' }}>{meta.icon}</Box>
-      <Typography
-        variant="caption"
-        fontWeight={700}
-        fontSize="0.7rem"
-        sx={{ color: meta.tone, textTransform: 'uppercase', letterSpacing: 0.5 }}
-      >
-        {meta.label}
-      </Typography>
-    </Box>
-  );
-}
-
-function StatusBadge({ status }) {
+function StatusChip({ status }) {
   const meta = getStatusMeta(status);
+
   return (
-    <Box
+    <Chip
+      size="small"
+      icon={<Box sx={{ color: meta.color, display: 'flex', '& svg': { fontSize: 13 } }}>{meta.icon}</Box>}
+      label={meta.label}
       sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 0.5,
-        px: 1.5,
-        py: 0.5,
-        borderRadius: 0.5,
+        height: 26,
+        borderRadius: 1,
+        fontWeight: 700,
+        fontSize: '0.72rem',
+        color: meta.color,
         backgroundColor: meta.bg,
         border: '1px solid',
-        borderColor: meta.border
+        borderColor: meta.border,
+        '& .MuiChip-icon': {
+          ml: 1
+        }
       }}
-    >
-      <Box
-        sx={{
-          width: 6,
-          height: 6,
-          borderRadius: '50%',
-          backgroundColor: meta.tone
-        }}
-      />
-      <Typography
-        variant="caption"
-        fontWeight={700}
-        fontSize="0.7rem"
-        sx={{ color: meta.tone, textTransform: 'uppercase', letterSpacing: 0.5 }}
-      >
-        {meta.label}
-      </Typography>
-    </Box>
+    />
   );
 }
 
-function StatCard({ label, value, subtext, tone, icon }) {
+// ==============================|| BED TYPE CHIP ||============================== //
+
+function BedTypeChip({ type }) {
+  const color = getBedTypeColor(type);
+
+  return (
+    <Chip
+      size="small"
+      label={type || 'GENERAL'}
+      sx={{
+        height: 24,
+        borderRadius: 1,
+        fontWeight: 700,
+        fontSize: '0.7rem',
+        color,
+        backgroundColor: alpha(color, 0.08),
+        border: '1px solid',
+        borderColor: alpha(color, 0.2)
+      }}
+    />
+  );
+}
+
+// ==============================|| STAT CARD ||============================== //
+
+function StatCard({ title, value, subtitle, color, icon }) {
   return (
     <Paper
       sx={{
         p: 2.5,
-        borderRadius: 0.5,
+        borderRadius: 2,
         border: '1px solid',
         borderColor: 'divider',
-        backgroundColor: 'background.paper',
-        transition: 'border-color 0.2s',
-        '&:hover': { borderColor: tone ? alpha(tone, 0.3) : 'divider' }
+        height: '100%',
+        background: `linear-gradient(135deg, ${alpha(color, 0.08)}, ${alpha(color, 0.02)})`
       }}
     >
       <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
-        <Stack spacing={1}>
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            fontSize="0.7rem"
-            fontWeight={600}
-            sx={{ textTransform: 'uppercase', letterSpacing: 0.5 }}
-          >
-            {label}
+        <Stack spacing={0.75}>
+          <Typography variant="caption" color="text.secondary" fontWeight={700} sx={{ textTransform: 'uppercase', letterSpacing: 0.6 }}>
+            {title}
           </Typography>
-          <Typography variant="h4" fontWeight={700} fontSize="1.75rem" sx={{ color: tone || 'text.primary' }}>
+
+          <Typography variant="h4" fontWeight={800} sx={{ color }}>
             {value}
           </Typography>
-          {subtext && (
-            <Typography variant="caption" color="text.secondary" fontSize="0.75rem">
-              {subtext}
-            </Typography>
-          )}
+
+          <Typography variant="caption" color="text.secondary">
+            {subtitle}
+          </Typography>
         </Stack>
+
         <Box
           sx={{
-            width: 36,
-            height: 36,
-            borderRadius: 0.5,
+            width: 42,
+            height: 42,
+            borderRadius: 1.5,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: tone ? alpha(tone, 0.08) : alpha('#6b7280', 0.08),
+            color,
+            backgroundColor: alpha(color, 0.1),
             border: '1px solid',
-            borderColor: tone ? alpha(tone, 0.15) : alpha('#6b7280', 0.15)
+            borderColor: alpha(color, 0.18),
+            '& svg': {
+              fontSize: 20
+            }
           }}
         >
-          <Box sx={{ color: tone || '#6b7280', fontSize: 18, display: 'flex', alignItems: 'center' }}>{icon}</Box>
+          {icon}
         </Box>
       </Stack>
     </Paper>
   );
 }
 
-function AlertRow({ alert, onAcknowledge, onResolve }) {
-  const severityMeta = getSeverityMeta(alert.severity);
-  const statusMeta = getStatusMeta(alert.status);
-  const categoryMeta = getCategoryMeta(alert.category);
+// ==============================|| ALERT ROW ||============================== //
 
+function AlertRow({ alert, onView }) {
   return (
-    <Stack
-      direction="row"
-      spacing={2}
-      alignItems="flex-start"
+    <Box
       sx={{
-        px: 3,
-        py: 2.5,
+        display: 'grid',
+        gridTemplateColumns: {
+          xs: '1fr',
+          md: '140px 1fr 140px 120px 120px 70px'
+        },
+        gap: 1.5,
+        alignItems: 'center',
+        px: 2.5,
+        py: 2,
         borderBottom: '1px solid',
         borderColor: 'divider',
-        '&:hover': { backgroundColor: alpha('#f9fafb', 0.5) },
-        transition: 'background-color 0.15s',
-        cursor: 'pointer'
+        transition: '0.15s ease',
+        '&:hover': {
+          backgroundColor: alpha('#64748b', 0.04)
+        }
       }}
     >
-      {/* Severity indicator */}
-      <Box
-        sx={{
-          width: 3,
-          height: 48,
-          borderRadius: 0.5,
-          backgroundColor: severityMeta.tone,
-          flexShrink: 0,
-          mt: 0.5
-        }}
-      />
-
-      {/* Content */}
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Stack direction="row" spacing={1.5} alignItems="center" mb={0.5}>
-          <SeverityBadge severity={alert.severity} />
-          <StatusBadge status={alert.status} />
-          <Box
-            sx={{
-              display: 'inline-flex',
-              px: 1,
-              py: 0.25,
-              borderRadius: 0.5,
-              backgroundColor: alpha(categoryMeta.color, 0.08),
-              border: '1px solid',
-              borderColor: alpha(categoryMeta.color, 0.15)
-            }}
-          >
-            <Typography
-              variant="caption"
-              fontWeight={700}
-              fontSize="0.65rem"
-              sx={{ color: categoryMeta.color, textTransform: 'uppercase', letterSpacing: 0.5 }}
-            >
-              {categoryMeta.label}
-            </Typography>
-          </Box>
-          <Typography variant="caption" color="text.secondary" fontSize="0.75rem" sx={{ ml: 'auto' }}>
-            {formatTimeAgo(alert.triggeredAt)}
-          </Typography>
-        </Stack>
-
-        <Typography variant="body1" fontWeight={600} fontSize="0.9375rem" sx={{ mb: 0.5 }}>
-          {alert.title}
+      <Stack spacing={0.25}>
+        <Typography variant="body2" fontWeight={700}>
+          {formatTimeAgo(alert.createdAt)}
         </Typography>
-        <Typography variant="body2" color="text.secondary" fontSize="0.875rem" sx={{ mb: 1.5, lineHeight: 1.5 }}>
-          {alert.message}
+        <Typography variant="caption" color="text.secondary">
+          {formatDateTime(alert.createdAt)}
+        </Typography>
+      </Stack>
+
+      <Stack spacing={0.35}>
+        <Typography variant="body2" fontWeight={700}>
+          {alert.hospitalName}
         </Typography>
 
-        <Stack direction="row" spacing={2} alignItems="center">
-          <Stack direction="row" spacing={0.75} alignItems="center">
-            <HospitalOutlined style={{ fontSize: 12, color: '#9ca3af' }} />
-            <Typography variant="caption" color="text.secondary" fontSize="0.75rem">
-              {alert.hospitalName}
-            </Typography>
-          </Stack>
-          <Stack direction="row" spacing={0.75} alignItems="center">
-            <ClockCircleOutlined style={{ fontSize: 12, color: '#9ca3af' }} />
-            <Typography variant="caption" color="text.secondary" fontSize="0.75rem">
-              {formatDateTime(alert.triggeredAt)}
-            </Typography>
-          </Stack>
-          {alert.assignedTo && (
-            <Stack direction="row" spacing={0.75} alignItems="center">
-              <UserOutlined style={{ fontSize: 12, color: '#9ca3af' }} />
-              <Typography variant="caption" color="text.secondary" fontSize="0.75rem">
-                {alert.assignedTo}
-              </Typography>
-            </Stack>
-          )}
-          <Typography variant="caption" color="text.secondary" fontSize="0.75rem" fontFamily="monospace">
-            {alert.source}
-          </Typography>
-        </Stack>
-      </Box>
+        <Typography variant="caption" color="text.secondary">
+          Patient ID: {alert.patientId || '—'}
+        </Typography>
 
-      {/* Actions */}
-      <Stack direction="row" spacing={1} alignItems="center" sx={{ flexShrink: 0 }}>
-        {alert.status === 'ACTIVE' && (
-          <Button
-            size="small"
-            variant="outlined"
-            onClick={() => onAcknowledge?.(alert.id)}
-            sx={{
-              borderRadius: 0.5,
-              textTransform: 'none',
-              fontWeight: 600,
-              fontSize: '0.75rem',
-              borderColor: '#d97706',
-              color: '#d97706',
-              '&:hover': { backgroundColor: alpha('#d97706', 0.04) }
-            }}
-          >
-            Acknowledge
-          </Button>
-        )}
-        {(alert.status === 'ACTIVE' || alert.status === 'ACKNOWLEDGED') && (
-          <Button
-            size="small"
-            variant="contained"
-            onClick={() => onResolve?.(alert.id)}
-            sx={{
-              borderRadius: 0.5,
-              textTransform: 'none',
-              fontWeight: 600,
-              fontSize: '0.75rem',
-              backgroundColor: '#059669',
-              '&:hover': { backgroundColor: '#047857' }
-            }}
-          >
-            Resolve
-          </Button>
-        )}
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          {alert.patientNotes}
+        </Typography>
+      </Stack>
+
+      <Stack spacing={0.5}>
+        <Typography variant="caption" color="text.secondary" fontWeight={700}>
+          Bed Requested
+        </Typography>
+        <BedTypeChip type={alert.requestedBedType} />
+      </Stack>
+
+      <Stack spacing={0.5}>
+        <Typography variant="caption" color="text.secondary" fontWeight={700}>
+          ETA
+        </Typography>
+        <Typography variant="body2" fontWeight={700}>
+          {alert.estimatedArrivalTimeMinutes ? `${alert.estimatedArrivalTimeMinutes} min` : '—'}
+        </Typography>
+      </Stack>
+
+      <Stack spacing={0.5}>
+        <Typography variant="caption" color="text.secondary" fontWeight={700}>
+          Status
+        </Typography>
+        <StatusChip status={alert.status} />
+      </Stack>
+
+      <Stack direction="row" justifyContent={{ xs: 'flex-start', md: 'flex-end' }}>
         <Tooltip title="View details">
-          <IconButton size="small" sx={{ borderRadius: 0.5 }}>
-            <EyeOutlined style={{ fontSize: 16, color: '#6b7280' }} />
+          <IconButton size="small" onClick={() => onView(alert)}>
+            <EyeOutlined />
           </IconButton>
         </Tooltip>
       </Stack>
-    </Stack>
+    </Box>
   );
 }
 
-function StatusOverviewBar() {
-  const stats = useMemo(() => {
-    const total = MOCK_ALERTS.length;
-    const active = MOCK_ALERTS.filter((a) => a.status === 'ACTIVE').length;
-    const acknowledged = MOCK_ALERTS.filter((a) => a.status === 'ACKNOWLEDGED').length;
-    const resolved = MOCK_ALERTS.filter((a) => a.status === 'RESOLVED').length;
-    const silenced = MOCK_ALERTS.filter((a) => a.status === 'SILENCED').length;
-    return { total, active, acknowledged, resolved, silenced };
-  }, []);
+// ==============================|| DETAILS DRAWER ||============================== //
 
-  const segments = [
-    { key: 'active', value: stats.active, color: '#dc2626', label: 'Active' },
-    { key: 'acknowledged', value: stats.acknowledged, color: '#d97706', label: 'Acknowledged' },
-    { key: 'resolved', value: stats.resolved, color: '#059669', label: 'Resolved' },
-    { key: 'silenced', value: stats.silenced, color: '#6b7280', label: 'Silenced' }
-  ];
+function AlertDetailsDrawer({ open, alert, onClose }) {
+  if (!alert) return null;
 
   return (
-    <Paper
-      sx={{
-        p: 3,
-        borderRadius: 0.5,
-        border: '1px solid',
-        borderColor: 'divider'
-      }}
-    >
-      <Stack spacing={2.5}>
+    <Drawer anchor="right" open={open} onClose={onClose} PaperProps={{ sx: { width: { xs: '100%', sm: 430 } } }}>
+      <Box sx={{ p: 3 }}>
         <Stack direction="row" justifyContent="space-between" alignItems="center">
-          <Typography variant="h6" fontWeight={700} fontSize="1rem">
-            Alert Status Overview
-          </Typography>
-          <Typography variant="caption" color="text.secondary" fontSize="0.75rem">
-            {stats.total} total alerts
-          </Typography>
+          <Box>
+            <Typography variant="h6" fontWeight={800}>
+              Alert Details
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              Emergency request information
+            </Typography>
+          </Box>
+
+          <IconButton onClick={onClose}>
+            <CloseOutlined />
+          </IconButton>
         </Stack>
 
-        {/* Distribution bar */}
-        <Box
-          sx={{
-            position: 'relative',
-            height: 8,
-            borderRadius: 0.25,
-            backgroundColor: alpha('#e5e7eb', 0.5),
-            overflow: 'hidden',
-            display: 'flex'
-          }}
-        >
-          {segments.map((seg) => {
-            const pct = stats.total > 0 ? (seg.value / stats.total) * 100 : 0;
-            return (
-              <Tooltip key={seg.key} title={`${seg.label}: ${seg.value} (${Math.round(pct)}%)`}>
-                <Box
-                  sx={{
-                    width: `${pct}%`,
-                    height: '100%',
-                    backgroundColor: seg.color,
-                    transition: 'width 0.5s ease',
-                    '&:hover': { opacity: 0.8 }
-                  }}
-                />
-              </Tooltip>
-            );
-          })}
-        </Box>
+        <Divider sx={{ my: 2.5 }} />
 
-        {/* Legend */}
-        <Stack direction="row" spacing={3}>
-          {segments.map((seg) => (
-            <Stack key={seg.key} direction="row" spacing={1} alignItems="center">
-              <Box sx={{ width: 8, height: 8, borderRadius: 0.5, backgroundColor: seg.color }} />
-              <Typography variant="caption" fontWeight={600} fontSize="0.75rem" color="text.secondary">
-                {seg.label}
-              </Typography>
-              <Typography variant="caption" fontWeight={700} fontSize="0.75rem">
-                {seg.value}
-              </Typography>
-            </Stack>
-          ))}
+        <Stack spacing={2.5}>
+          <Stack spacing={0.75}>
+            <Typography variant="caption" color="text.secondary" fontWeight={700}>
+              Status
+            </Typography>
+            <StatusChip status={alert.status} />
+          </Stack>
+
+          <Stack spacing={0.75}>
+            <Typography variant="caption" color="text.secondary" fontWeight={700}>
+              Hospital
+            </Typography>
+            <Typography variant="body1" fontWeight={700}>
+              {alert.hospitalName}
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              {alert.hospitalId || 'No hospital ID'}
+            </Typography>
+          </Stack>
+
+          <Stack spacing={0.75}>
+            <Typography variant="caption" color="text.secondary" fontWeight={700}>
+              Patient
+            </Typography>
+            <Typography variant="body2">{alert.patientId || '—'}</Typography>
+          </Stack>
+
+          <Stack spacing={0.75}>
+            <Typography variant="caption" color="text.secondary" fontWeight={700}>
+              Requested Bed Type
+            </Typography>
+            <BedTypeChip type={alert.requestedBedType} />
+          </Stack>
+
+          <Stack spacing={0.75}>
+            <Typography variant="caption" color="text.secondary" fontWeight={700}>
+              Estimated Arrival
+            </Typography>
+            <Typography variant="body2" fontWeight={700}>
+              {alert.estimatedArrivalTimeMinutes ? `${alert.estimatedArrivalTimeMinutes} minutes` : 'Not provided'}
+            </Typography>
+          </Stack>
+
+          <Stack spacing={0.75}>
+            <Typography variant="caption" color="text.secondary" fontWeight={700}>
+              Patient Notes
+            </Typography>
+            <Paper
+              variant="outlined"
+              sx={{
+                p: 1.5,
+                borderRadius: 1.5,
+                backgroundColor: alpha('#64748b', 0.04)
+              }}
+            >
+              <Typography variant="body2">{alert.patientNotes}</Typography>
+            </Paper>
+          </Stack>
+
+          <Stack spacing={0.75}>
+            <Typography variant="caption" color="text.secondary" fontWeight={700}>
+              Created At
+            </Typography>
+            <Typography variant="body2">{formatDateTime(alert.createdAt)}</Typography>
+          </Stack>
+
+          <Divider />
+
+          <Stack direction="row" spacing={1}>
+            <Button fullWidth variant="contained" sx={{ textTransform: 'none', fontWeight: 700 }}>
+              Take Action
+            </Button>
+            <Button fullWidth variant="outlined" sx={{ textTransform: 'none', fontWeight: 700 }}>
+              Assign Bed
+            </Button>
+          </Stack>
         </Stack>
-
-        <Divider />
-
-        {/* Severity breakdown */}
-        <Stack spacing={1.5}>
-          <Typography
-            variant="caption"
-            fontWeight={700}
-            fontSize="0.7rem"
-            sx={{ textTransform: 'uppercase', letterSpacing: 0.5, color: 'text.secondary' }}
-          >
-            By Severity
-          </Typography>
-          <Grid container spacing={2}>
-            {Object.entries(ALERT_SEVERITY).map(([key, meta]) => {
-              const count = MOCK_ALERTS.filter((a) => a.severity === key).length;
-              return (
-                <Grid size={{ xs: 6, md: 3 }} key={key}>
-                  <Stack
-                    direction="row"
-                    justifyContent="space-between"
-                    alignItems="center"
-                    sx={{
-                      p: 1.5,
-                      borderRadius: 0.5,
-                      backgroundColor: meta.bg,
-                      border: '1px solid',
-                      borderColor: meta.border
-                    }}
-                  >
-                    <Stack direction="row" spacing={1} alignItems="center">
-                      <Box sx={{ color: meta.tone, fontSize: 14, display: 'flex', alignItems: 'center' }}>{meta.icon}</Box>
-                      <Typography
-                        variant="caption"
-                        fontWeight={700}
-                        fontSize="0.75rem"
-                        sx={{ color: meta.tone, textTransform: 'uppercase' }}
-                      >
-                        {meta.label}
-                      </Typography>
-                    </Stack>
-                    <Typography variant="body2" fontWeight={700} fontSize="0.875rem" sx={{ color: meta.tone }}>
-                      {count}
-                    </Typography>
-                  </Stack>
-                </Grid>
-              );
-            })}
-          </Grid>
-        </Stack>
-      </Stack>
-    </Paper>
+      </Box>
+    </Drawer>
   );
 }
 
-// ==============================|| PAGE ||============================== //
+// ==============================|| MAIN PAGE ||============================== //
 
-export default function AlertDashboard() {
-  const theme = useTheme();
-  const [activeTab, setActiveTab] = useState(0);
-  const [filterSeverity, setFilterSeverity] = useState('ALL');
+export default function AlertMonitorDashboard() {
   const [searchQuery, setSearchQuery] = useState('');
-  const [alerts, setAlerts] = useState(MOCK_ALERTS);
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [bedTypeFilter, setBedTypeFilter] = useState('ALL');
+  const [selectedAlert, setSelectedAlert] = useState(null);
 
-  const filteredAlerts = useMemo(() => {
-    let result = alerts;
-    if (activeTab === 1) result = result.filter((a) => a.status === 'ACTIVE');
-    if (activeTab === 2) result = result.filter((a) => a.status === 'ACKNOWLEDGED');
-    if (activeTab === 3) result = result.filter((a) => a.status === 'RESOLVED');
-    if (filterSeverity !== 'ALL') result = result.filter((a) => a.severity === filterSeverity);
-    if (searchQuery)
-      result = result.filter(
-        (a) => a.title.toLowerCase().includes(searchQuery.toLowerCase()) || a.message.toLowerCase().includes(searchQuery.toLowerCase())
-      );
-    return result.sort((a, b) => new Date(b.triggeredAt) - new Date(a.triggeredAt));
-  }, [alerts, activeTab, filterSeverity, searchQuery]);
+  const { data, isLoading, isFetching, error, refetch } = useAlerts({ size: 100 });
+
+  const alerts = useMemo(() => {
+    return extractAlerts(data).map(normalizeAlert);
+  }, [data]);
 
   const stats = useMemo(() => {
-    const total = alerts.length;
-    const critical = alerts.filter((a) => a.severity === 'CRITICAL' && a.status === 'ACTIVE').length;
-    const active = alerts.filter((a) => a.status === 'ACTIVE').length;
-    const unacknowledged = alerts.filter((a) => a.status === 'ACTIVE' && !a.acknowledgedAt).length;
-    const avgResolution = '2.4h'; // Mock calculation
-    return { total, critical, active, unacknowledged, avgResolution };
+    const pending = alerts.filter((a) => a.status === 'PENDING').length;
+    const onTheWay = alerts.filter((a) => a.status === 'ON_THE_WAY').length;
+    const arrived = alerts.filter((a) => a.status === 'ARRIVED').length;
+    const failed = alerts.filter((a) => ['FAILED', 'REJECTED', 'CANCELLED'].includes(a.status)).length;
+
+    return {
+      total: alerts.length,
+      pending,
+      onTheWay,
+      arrived,
+      failed
+    };
   }, [alerts]);
 
-  const handleAcknowledge = (id) => {
-    setAlerts(alerts.map((a) => (a.id === id ? { ...a, status: 'ACKNOWLEDGED', acknowledgedAt: new Date().toISOString() } : a)));
-  };
+  const filteredAlerts = useMemo(() => {
+    return alerts.filter((alert) => {
+      const matchesSearch =
+        !searchQuery ||
+        alert.hospitalName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        alert.patientNotes?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        alert.patientId?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        alert.hospitalId?.toLowerCase().includes(searchQuery.toLowerCase());
 
-  const handleResolve = (id) => {
-    setAlerts(alerts.map((a) => (a.id === id ? { ...a, status: 'RESOLVED', resolvedAt: new Date().toISOString() } : a)));
-  };
+      const matchesStatus = statusFilter === 'ALL' || alert.status === statusFilter;
+      const matchesBedType = bedTypeFilter === 'ALL' || alert.requestedBedType === bedTypeFilter;
+
+      return matchesSearch && matchesStatus && matchesBedType;
+    });
+  }, [alerts, searchQuery, statusFilter, bedTypeFilter]);
 
   return (
-    <Grid container spacing={2}>
-      {/* HEADER */}
-      <Grid size={12}>
-        <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems="center" spacing={2}>
-          <Stack direction="row" spacing={1.5} alignItems="center">
-            <Box
-              sx={{
-                width: 40,
-                height: 40,
-                borderRadius: 0.5,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: alpha('#dc2626', 0.08),
-                border: '1px solid',
-                borderColor: alpha('#dc2626', 0.15)
-              }}
-            >
-              <BellOutlined style={{ color: '#dc2626', fontSize: 20 }} />
-            </Box>
-            <Box>
-              <Typography variant="h5" fontWeight={700} fontSize="1.25rem">
-                Alert Dashboard
-              </Typography>
-              <Typography variant="caption" color="text.secondary" fontSize="0.75rem">
-                Real-time hospital monitoring and incident tracking
-              </Typography>
-            </Box>
-          </Stack>
-          <Stack direction="row" spacing={1} alignItems="center">
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<ReloadOutlined />}
-              sx={{ borderRadius: 0.5, textTransform: 'none', fontWeight: 600, fontSize: '0.75rem' }}
-            >
-              Refresh
-            </Button>
-            <Button
-              variant="contained"
-              size="small"
-              startIcon={<FilterOutlined />}
-              sx={{ borderRadius: 0.5, textTransform: 'none', fontWeight: 600, fontSize: '0.75rem' }}
-            >
-              Configure
-            </Button>
-          </Stack>
-        </Stack>
-      </Grid>
-
-      {/* SUMMARY CARDS */}
-      <Grid size={{ xs: 6, md: 3 }}>
-        <StatCard
-          label="Active Alerts"
-          value={stats.active}
-          subtext={`${stats.unacknowledged} unacknowledged`}
-          tone="#dc2626"
-          icon={<BellOutlined />}
-        />
-      </Grid>
-      <Grid size={{ xs: 6, md: 3 }}>
-        <StatCard
-          label="Critical"
-          value={stats.critical}
-          subtext="Requires immediate attention"
-          tone="#dc2626"
-          icon={<CloseCircleOutlined />}
-        />
-      </Grid>
-      <Grid size={{ xs: 6, md: 3 }}>
-        <StatCard label="Total Alerts" value={stats.total} subtext="Last 7 days" tone="#2563eb" icon={<DashboardOutlined />} />
-      </Grid>
-      <Grid size={{ xs: 6, md: 3 }}>
-        <StatCard
-          label="Avg Resolution"
-          value={stats.avgResolution}
-          subtext="Time to resolve"
-          tone="#059669"
-          icon={<CheckCircleOutlined />}
-        />
-      </Grid>
-
-      {/* STATUS OVERVIEW */}
-      <Grid size={12}>
-        <StatusOverviewBar />
-      </Grid>
-
-      {/* RECENT ALERTS */}
-      <Grid size={12}>
-        <Paper
-          sx={{
-            borderRadius: 0.5,
-            border: '1px solid',
-            borderColor: 'divider',
-            overflow: 'hidden'
-          }}
-        >
-          {/* Tabs + Toolbar */}
-          <Stack
-            direction={{ xs: 'column', md: 'row' }}
-            justifyContent="space-between"
-            alignItems="center"
-            spacing={1.5}
+    <>
+      <Grid container spacing={2.5}>
+        {/* HEADER */}
+        <Grid size={12}>
+          <Paper
             sx={{
-              px: 2,
-              pt: 1,
-              pb: 0,
-              borderBottom: '1px solid',
-              borderColor: 'divider'
+              p: 3,
+              borderRadius: 2,
+              border: '1px solid',
+              borderColor: 'divider',
+              background: `linear-gradient(135deg, ${alpha('#0f172a', 0.04)}, ${alpha('#2563eb', 0.04)})`
             }}
           >
-            <Tabs
-              value={activeTab}
-              onChange={(_, v) => setActiveTab(v)}
-              sx={{
-                minHeight: 40,
-                '& .MuiTabs-flexContainer': { gap: 1 }
-              }}
+            <Stack
+              direction={{ xs: 'column', md: 'row' }}
+              justifyContent="space-between"
+              alignItems={{ xs: 'flex-start', md: 'center' }}
+              spacing={2}
             >
-              <Tab
-                label={
-                  <Stack direction="row" spacing={1} alignItems="center">
-                    <Typography variant="body2" fontWeight={600}>
-                      All
-                    </Typography>
-                    <Badge
-                      badgeContent={stats.total}
-                      color="default"
-                      sx={{ '& .MuiBadge-badge': { fontSize: '0.65rem', height: 16, minWidth: 16 } }}
-                    />
-                  </Stack>
-                }
-                sx={{ textTransform: 'none', fontWeight: 600, minHeight: 40, px: 2 }}
-              />
-              <Tab
-                label={
-                  <Stack direction="row" spacing={1} alignItems="center">
-                    <Typography variant="body2" fontWeight={600}>
-                      Active
-                    </Typography>
-                    <Badge
-                      badgeContent={stats.active}
-                      color="error"
-                      sx={{ '& .MuiBadge-badge': { fontSize: '0.65rem', height: 16, minWidth: 16 } }}
-                    />
-                  </Stack>
-                }
-                sx={{ textTransform: 'none', fontWeight: 600, minHeight: 40, px: 2 }}
-              />
-              <Tab label="Acknowledged" sx={{ textTransform: 'none', fontWeight: 600, minHeight: 40, px: 2 }} />
-              <Tab label="Resolved" sx={{ textTransform: 'none', fontWeight: 600, minHeight: 40, px: 2 }} />
-            </Tabs>
-
-            <Stack direction="row" spacing={1} alignItems="center" sx={{ pb: 1 }}>
-              <TextField
-                size="small"
-                placeholder="Search alerts..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                InputProps={{
-                  startAdornment: <SearchOutlined style={{ color: '#9ca3af', marginRight: 8, fontSize: 16 }} />
-                }}
-                sx={{
-                  width: 200,
-                  '& .MuiOutlinedInput-root': { borderRadius: 0.5, fontSize: '0.875rem' }
-                }}
-              />
-              <FormControl size="small" sx={{ minWidth: 100 }}>
-                <Select
-                  value={filterSeverity}
-                  onChange={(e) => setFilterSeverity(e.target.value)}
-                  displayEmpty
-                  sx={{ borderRadius: 0.5, fontSize: '0.875rem' }}
-                  renderValue={(v) => (v === 'ALL' ? 'Severity' : v)}
+              <Stack direction="row" spacing={1.5} alignItems="center">
+                <Box
+                  sx={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: 2,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#2563eb',
+                    backgroundColor: alpha('#2563eb', 0.1),
+                    border: '1px solid',
+                    borderColor: alpha('#2563eb', 0.18),
+                    '& svg': { fontSize: 24 }
+                  }}
                 >
-                  <MenuItem value="ALL">All Severities</MenuItem>
-                  {Object.entries(ALERT_SEVERITY).map(([key, val]) => (
-                    <MenuItem key={key} value={key}>
-                      <Stack direction="row" spacing={1} alignItems="center">
-                        <Box sx={{ color: val.tone, fontSize: 14, display: 'flex' }}>{val.icon}</Box>
-                        <Typography variant="body2">{val.label}</Typography>
-                      </Stack>
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            </Stack>
-          </Stack>
+                  <BellOutlined />
+                </Box>
 
-          {/* Alert List */}
-          {filteredAlerts.length === 0 ? (
-            <Box sx={{ p: 4, textAlign: 'center' }}>
-              <Typography variant="body2" color="text.secondary">
-                No alerts found
-              </Typography>
-            </Box>
-          ) : (
-            filteredAlerts.map((alert) => (
-              <AlertRow key={alert.id} alert={alert} onAcknowledge={handleAcknowledge} onResolve={handleResolve} />
-            ))
-          )}
-        </Paper>
+                <Box>
+                  <Typography variant="h4" fontWeight={800} fontSize={{ xs: '1.35rem', md: '1.6rem' }}>
+                    Emergency Command Center
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    Monitor hospital alerts, bed requests, and patient emergency movement.
+                  </Typography>
+                </Box>
+              </Stack>
+
+              <Stack direction="row" spacing={1} alignItems="center">
+                <Chip
+                  label="Live Monitoring"
+                  size="small"
+                  sx={{
+                    borderRadius: 1,
+                    fontWeight: 800,
+                    color: '#059669',
+                    backgroundColor: alpha('#059669', 0.08),
+                    border: '1px solid',
+                    borderColor: alpha('#059669', 0.18)
+                  }}
+                />
+
+                <Button
+                  variant="contained"
+                  startIcon={<ReloadOutlined />}
+                  onClick={() => refetch()}
+                  disabled={isFetching}
+                  sx={{ borderRadius: 1.5, textTransform: 'none', fontWeight: 700 }}
+                >
+                  {isFetching ? 'Refreshing...' : 'Refresh'}
+                </Button>
+              </Stack>
+            </Stack>
+          </Paper>
+        </Grid>
+
+        {/* STATS */}
+        <Grid size={{ xs: 6, md: 3 }}>
+          <StatCard title="Pending" value={stats.pending} subtitle="Awaiting action" color="#d97706" icon={<ClockCircleOutlined />} />
+        </Grid>
+
+        <Grid size={{ xs: 6, md: 3 }}>
+          <StatCard title="On The Way" value={stats.onTheWay} subtitle="Patients in transit" color="#2563eb" icon={<CarOutlined />} />
+        </Grid>
+
+        <Grid size={{ xs: 6, md: 3 }}>
+          <StatCard title="Arrived" value={stats.arrived} subtitle="Reached hospital" color="#059669" icon={<MedicineBoxOutlined />} />
+        </Grid>
+
+        <Grid size={{ xs: 6, md: 3 }}>
+          <StatCard title="Failed" value={stats.failed} subtitle="Needs review" color="#dc2626" icon={<CloseCircleOutlined />} />
+        </Grid>
+
+        {/* FILTERS */}
+        <Grid size={12}>
+          <Paper sx={{ p: 2, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
+            <Grid container spacing={1.5} alignItems="center">
+              <Grid size={{ xs: 12, md: 6 }}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  placeholder="Search by hospital, patient ID, notes..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <SearchOutlined />
+                      </InputAdornment>
+                    )
+                  }}
+                />
+              </Grid>
+
+              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                <TextField
+                  fullWidth
+                  select
+                  size="small"
+                  label="Status"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                >
+                  <MenuItem value="ALL">All Statuses</MenuItem>
+                  <MenuItem value="PENDING">Pending</MenuItem>
+                  <MenuItem value="BOOKED">Booked</MenuItem>
+                  <MenuItem value="ACCEPTED">Accepted</MenuItem>
+                  <MenuItem value="ON_THE_WAY">On The Way</MenuItem>
+                  <MenuItem value="ARRIVED">Arrived</MenuItem>
+                  <MenuItem value="FAILED">Failed</MenuItem>
+                  <MenuItem value="REJECTED">Rejected</MenuItem>
+                  <MenuItem value="CANCELLED">Cancelled</MenuItem>
+                </TextField>
+              </Grid>
+
+              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                <TextField
+                  fullWidth
+                  select
+                  size="small"
+                  label="Bed Type"
+                  value={bedTypeFilter}
+                  onChange={(e) => setBedTypeFilter(e.target.value)}
+                >
+                  <MenuItem value="ALL">All Bed Types</MenuItem>
+                  <MenuItem value="GENERAL">General</MenuItem>
+                  <MenuItem value="EMERGENCY">Emergency</MenuItem>
+                  <MenuItem value="ICU">ICU</MenuItem>
+                  <MenuItem value="HDU">HDU</MenuItem>
+                  <MenuItem value="PRIVATE">Private</MenuItem>
+                  <MenuItem value="MATERNITY">Maternity</MenuItem>
+                </TextField>
+              </Grid>
+            </Grid>
+          </Paper>
+        </Grid>
+
+        {/* ALERT LIST */}
+        <Grid size={12}>
+          <Paper sx={{ borderRadius: 2, border: '1px solid', borderColor: 'divider', overflow: 'hidden' }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ px: 2.5, py: 2 }}>
+              <Box>
+                <Typography variant="h6" fontWeight={800}>
+                  Emergency Alerts
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Showing {filteredAlerts.length} of {alerts.length} alerts
+                </Typography>
+              </Box>
+
+              <Chip
+                label={`${stats.total} Total`}
+                size="small"
+                sx={{
+                  borderRadius: 1,
+                  fontWeight: 800
+                }}
+              />
+            </Stack>
+
+            <Divider />
+
+            {error && (
+              <Box sx={{ p: 2 }}>
+                <Alert severity="error">Failed to load emergency alerts. Please refresh or check the backend.</Alert>
+              </Box>
+            )}
+
+            {isLoading ? (
+              <Stack spacing={0} sx={{ p: 2 }}>
+                {[1, 2, 3, 4].map((item) => (
+                  <Skeleton key={item} height={72} />
+                ))}
+              </Stack>
+            ) : filteredAlerts.length === 0 ? (
+              <Box sx={{ p: 5, textAlign: 'center' }}>
+                <Typography variant="h6" fontWeight={800}>
+                  No alerts found
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Try changing your filters or refreshing the page.
+                </Typography>
+              </Box>
+            ) : (
+              <Box>
+                {filteredAlerts.map((alert) => (
+                  <AlertRow key={alert.id} alert={alert} onView={setSelectedAlert} />
+                ))}
+              </Box>
+            )}
+          </Paper>
+        </Grid>
       </Grid>
-    </Grid>
+
+      <AlertDetailsDrawer open={Boolean(selectedAlert)} alert={selectedAlert} onClose={() => setSelectedAlert(null)} />
+    </>
   );
 }

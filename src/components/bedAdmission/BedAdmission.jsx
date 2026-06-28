@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { message } from 'antd';
 
 // material-ui
@@ -123,71 +123,6 @@ function normalizeAdmission(admission, hospitalName) {
     bedNumber: admission?.bedNumber || admission?.bed?.bedNumber || 'Pending'
   };
 }
-
-// ==============================|| MOCK DATA ||============================== //
-
-const MOCK_ADMISSIONS = [
-  {
-    id: '550e8400-e29b-41d4-a716-446655440000',
-    hospitalId: '550e8400-e29b-41d4-a716-446655440001',
-    hospitalName: 'Central General Hospital',
-    patientId: '550e8400-e29b-41d4-a716-446655440002',
-    patientName: 'John Doe',
-    patientAge: 34,
-    type: 'ICU',
-    status: 'ADMITTED',
-    reservedAt: '2026-06-18T09:30:00Z',
-    arrivedAt: '2026-06-18T10:15:00Z',
-    admittedAt: '2026-06-18T10:45:00Z',
-    dischargedAt: null,
-    bedNumber: 'ICU-204'
-  },
-  {
-    id: '550e8400-e29b-41d4-a716-446655440010',
-    hospitalId: '550e8400-e29b-41d4-a716-446655440001',
-    hospitalName: 'Central General Hospital',
-    patientId: '550e8400-e29b-41d4-a716-446655440012',
-    patientName: 'Sarah Kim',
-    patientAge: 28,
-    type: 'MATERNITY',
-    status: 'RESERVED',
-    reservedAt: '2026-06-20T14:00:00Z',
-    arrivedAt: null,
-    admittedAt: null,
-    dischargedAt: null,
-    bedNumber: 'MAT-105'
-  },
-  {
-    id: '550e8400-e29b-41d4-a716-446655440020',
-    hospitalId: '550e8400-e29b-41d4-a716-446655440003',
-    hospitalName: 'Metro Medical Center',
-    patientId: '550e8400-e29b-41d4-a716-446655440022',
-    patientName: 'Robert Chen',
-    patientAge: 56,
-    type: 'GENERAL',
-    status: 'ARRIVED',
-    reservedAt: '2026-06-19T08:00:00Z',
-    arrivedAt: '2026-06-20T09:30:00Z',
-    admittedAt: null,
-    dischargedAt: null,
-    bedNumber: 'GW-312'
-  },
-  {
-    id: '550e8400-e29b-41d4-a716-446655440030',
-    hospitalId: '550e8400-e29b-41d4-a716-446655440001',
-    hospitalName: 'Central General Hospital',
-    patientId: '550e8400-e29b-41d4-a716-446655440032',
-    patientName: 'Emily Watson',
-    patientAge: 67,
-    type: 'PRIVATE',
-    status: 'DISCHARGED',
-    reservedAt: '2026-06-10T11:00:00Z',
-    arrivedAt: '2026-06-10T11:30:00Z',
-    admittedAt: '2026-06-10T12:00:00Z',
-    dischargedAt: '2026-06-18T16:00:00Z',
-    bedNumber: 'PR-401'
-  }
-];
 
 // ==============================|| COMPONENTS ||============================== //
 
@@ -356,24 +291,15 @@ export default function BedAdmissionDashboard() {
     [hospitals]
   );
 
-  useEffect(() => {
-    if (!hospitalId && hospitalOptions.length > 0) {
-      const nextHospitalId = hospitalOptions[0].id;
-      setHospitalId(nextHospitalId);
-      setReserveForm((current) => ({ ...current, hospitalId: current.hospitalId || nextHospitalId }));
-    }
-  }, [hospitalId, hospitalOptions]);
-
   const hospitalName = useMemo(
     () => hospitalOptions.find((option) => option.id === hospitalId)?.name || 'Selected Hospital',
     [hospitalId, hospitalOptions]
   );
 
   const admissions = useMemo(() => {
+    if (!hospitalId) return [];
     const apiAdmissions = getItemsFromPayload(admissionsData);
-    return (apiAdmissions.length ? apiAdmissions : MOCK_ADMISSIONS.filter((admission) => admission.hospitalId === hospitalId)).map(
-      (admission) => normalizeAdmission(admission, hospitalName)
-    );
+    return apiAdmissions.map((admission) => normalizeAdmission(admission, hospitalName));
   }, [admissionsData, hospitalId, hospitalName]);
 
   const filteredAdmissions = useMemo(() => {
@@ -391,6 +317,11 @@ export default function BedAdmissionDashboard() {
   }, [admissions]);
 
   const handleReserve = async () => {
+    if (!hospitalId) {
+      message.error('Select a hospital first');
+      return;
+    }
+
     try {
       await reserveAdmission.mutateAsync({
         hospitalId: reserveForm.hospitalId || hospitalId,
@@ -468,6 +399,7 @@ export default function BedAdmissionDashboard() {
               <Select
                 value={hospitalId}
                 label="Hospital"
+                displayEmpty
                 onChange={(event) => {
                   const nextHospitalId = event.target.value;
                   setHospitalId(nextHospitalId);
@@ -475,6 +407,9 @@ export default function BedAdmissionDashboard() {
                 }}
                 sx={{ borderRadius: 0.5 }}
               >
+                <MenuItem value="" disabled>
+                  Select hospital
+                </MenuItem>
                 {hospitalOptions.map((option) => (
                   <MenuItem key={option.id} value={option.id}>
                     {option.name}
@@ -486,6 +421,7 @@ export default function BedAdmissionDashboard() {
               variant="contained"
               startIcon={<PlusOutlined />}
               onClick={() => setReserveOpen(true)}
+              disabled={!hospitalId}
               sx={{ borderRadius: 0.5, textTransform: 'none', fontWeight: 600 }}
             >
               Reserve Bed
@@ -526,7 +462,7 @@ export default function BedAdmissionDashboard() {
             </Alert>
           )}
 
-          {(hospitalsLoading || admissionsLoading) && <LinearProgress />}
+          {(hospitalsLoading || (hospitalId && admissionsLoading)) && <LinearProgress />}
 
           {/* Toolbar */}
           <Stack
@@ -627,7 +563,7 @@ export default function BedAdmissionDashboard() {
           {filteredAdmissions.length === 0 ? (
             <Box sx={{ p: 4, textAlign: 'center' }}>
               <Typography variant="body2" color="text.secondary">
-                No admissions found
+                {hospitalId ? 'No admissions found for this hospital' : 'Select a hospital to view its bed admissions'}
               </Typography>
             </Box>
           ) : (

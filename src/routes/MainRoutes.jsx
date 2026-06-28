@@ -13,6 +13,7 @@ import { getPathForRole, USER_ROLES } from 'utils/roles';
 
 // render- Dashboard
 const DashboardDefault = Loadable(lazy(() => import('pages/dashboard/default')));
+const AlertDashboardPage = Loadable(lazy(() => import('pages/dashboard/alerts')));
 const AuthLoadingPage = Loadable(lazy(() => import('pages/auth/AuthLoading')));
 const UsersPage = Loadable(lazy(() => import('pages/users')));
 const EmergencyAlertsPage = Loadable(lazy(() => import('pages/alerts/AlertsPage')));
@@ -69,7 +70,10 @@ function getDashboardRoutes({ includeUsers = false, includeUtilities = false } =
   return [
     {
       path: 'dashboard',
-      children: [{ path: 'default', element: <DashboardDefault /> }]
+      children: [
+        { path: 'default', element: <DashboardDefault /> },
+        { path: 'alerts', element: <AlertDashboardPage /> }
+      ]
     },
     {
       path: 'profile',

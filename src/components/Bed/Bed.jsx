@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
 import { message } from 'antd';
 
 // material-ui
@@ -51,148 +50,6 @@ const BED_STATUS = {
   OCCUPIED: { label: 'Occupied', tone: '#dc2626', bg: alpha('#dc2626', 0.06), border: alpha('#dc2626', 0.15) },
   MAINTENANCE: { label: 'Maintenance', tone: '#d97706', bg: alpha('#d97706', 0.06), border: alpha('#d97706', 0.15) },
   RESERVED: { label: 'Reserved', tone: '#2563eb', bg: alpha('#2563eb', 0.06), border: alpha('#2563eb', 0.15) }
-};
-
-// ==============================|| MOCK DATA ||============================== //
-
-const MOCK_BEDS = [
-  {
-    id: 'bed-001',
-    hospitalId: 'hosp-001',
-    hospitalName: 'Central General Hospital',
-    bedNumber: 'ICU-101',
-    type: 'ICU',
-    status: 'OCCUPIED',
-    floor: '3F',
-    wing: 'North'
-  },
-  {
-    id: 'bed-002',
-    hospitalId: 'hosp-001',
-    hospitalName: 'Central General Hospital',
-    bedNumber: 'ICU-102',
-    type: 'ICU',
-    status: 'AVAILABLE',
-    floor: '3F',
-    wing: 'North'
-  },
-  {
-    id: 'bed-003',
-    hospitalId: 'hosp-001',
-    hospitalName: 'Central General Hospital',
-    bedNumber: 'GW-201',
-    type: 'GENERAL',
-    status: 'AVAILABLE',
-    floor: '2F',
-    wing: 'East'
-  },
-  {
-    id: 'bed-004',
-    hospitalId: 'hosp-001',
-    hospitalName: 'Central General Hospital',
-    bedNumber: 'GW-202',
-    type: 'GENERAL',
-    status: 'OCCUPIED',
-    floor: '2F',
-    wing: 'East'
-  },
-  {
-    id: 'bed-005',
-    hospitalId: 'hosp-001',
-    hospitalName: 'Central General Hospital',
-    bedNumber: 'PR-401',
-    type: 'PRIVATE',
-    status: 'AVAILABLE',
-    floor: '4F',
-    wing: 'West'
-  },
-  {
-    id: 'bed-006',
-    hospitalId: 'hosp-001',
-    hospitalName: 'Central General Hospital',
-    bedNumber: 'ER-001',
-    type: 'EMERGENCY',
-    status: 'AVAILABLE',
-    floor: '1F',
-    wing: 'South'
-  },
-  {
-    id: 'bed-007',
-    hospitalId: 'hosp-001',
-    hospitalName: 'Central General Hospital',
-    bedNumber: 'MAT-105',
-    type: 'MATERNITY',
-    status: 'RESERVED',
-    floor: '2F',
-    wing: 'North'
-  },
-  {
-    id: 'bed-008',
-    hospitalId: 'hosp-001',
-    hospitalName: 'Central General Hospital',
-    bedNumber: 'ICU-103',
-    type: 'ICU',
-    status: 'MAINTENANCE',
-    floor: '3F',
-    wing: 'North'
-  },
-  {
-    id: 'bed-009',
-    hospitalId: 'hosp-002',
-    hospitalName: 'Metro Medical Center',
-    bedNumber: 'ICU-201',
-    type: 'ICU',
-    status: 'AVAILABLE',
-    floor: '2F',
-    wing: 'East'
-  },
-  {
-    id: 'bed-010',
-    hospitalId: 'hosp-002',
-    hospitalName: 'Metro Medical Center',
-    bedNumber: 'GW-301',
-    type: 'GENERAL',
-    status: 'OCCUPIED',
-    floor: '3F',
-    wing: 'West'
-  },
-  {
-    id: 'bed-011',
-    hospitalId: 'hosp-002',
-    hospitalName: 'Metro Medical Center',
-    bedNumber: 'PR-501',
-    type: 'PRIVATE',
-    status: 'AVAILABLE',
-    floor: '5F',
-    wing: 'North'
-  },
-  {
-    id: 'bed-012',
-    hospitalId: 'hosp-002',
-    hospitalName: 'Metro Medical Center',
-    bedNumber: 'ER-101',
-    type: 'EMERGENCY',
-    status: 'AVAILABLE',
-    floor: '1F',
-    wing: 'South'
-  }
-];
-
-const MOCK_CAPACITY = {
-  'hosp-001': {
-    ICU: { total: 5, available: 2 },
-    GENERAL: { total: 20, available: 15 },
-    PRIVATE: { total: 8, available: 6 },
-    EMERGENCY: { total: 4, available: 3 },
-    MATERNITY: { total: 6, available: 4 }
-  },
-  'hosp-002': {
-    ICU: { total: 3, available: 2 },
-    GENERAL: { total: 30, available: 22 },
-    PRIVATE: { total: 10, available: 8 },
-    EMERGENCY: { total: 6, available: 5 },
-    MATERNITY: { total: 8, available: 6 }
-  }
 };
 
 // ==============================|| HELPERS ||============================== //
@@ -342,8 +199,7 @@ function StatCard({ label, value, subtext, tone }) {
 
 export default function BedInventoryDashboard() {
   const theme = useTheme();
-  const { hospitalId: urlHospitalId } = useParams();
-  const [hospitalId, setHospitalId] = useState(urlHospitalId || '');
+  const [hospitalId, setHospitalId] = useState('');
   const [page, setPage] = useState(1);
   const [filterType, setFilterType] = useState('ALL');
   const [filterStatus, setFilterStatus] = useState('ALL');
@@ -397,27 +253,15 @@ export default function BedInventoryDashboard() {
     [hospitals]
   );
 
-  useEffect(() => {
-    if (urlHospitalId) {
-      setHospitalId(urlHospitalId);
-      return;
-    }
-
-    if (!hospitalId && hospitalOptions.length > 0) {
-      setHospitalId(hospitalOptions[0].id);
-    }
-  }, [urlHospitalId, hospitalId, hospitalOptions]);
-
   const hospitalName = useMemo(
     () => hospitalOptions.find((option) => option.id === hospitalId)?.name || 'Selected Hospital',
     [hospitalId, hospitalOptions]
   );
 
   const hospitalBeds = useMemo(() => {
+    if (!hospitalId) return [];
     const apiBeds = getItemsFromPayload(bedsData);
-    return (apiBeds.length ? apiBeds : MOCK_BEDS.filter((bed) => bed.hospitalId === hospitalId)).map((bed) =>
-      normalizeBed(bed, hospitalName)
-    );
+    return apiBeds.map((bed) => normalizeBed(bed, hospitalName));
   }, [bedsData, hospitalId, hospitalName]);
 
   const filteredBeds = useMemo(() => {
@@ -455,8 +299,8 @@ export default function BedInventoryDashboard() {
       return acc;
     }, {});
 
-    return Object.values(derived).some((item) => item.total > 0) ? derived : MOCK_CAPACITY[hospitalId] || {};
-  }, [hospitalBeds, hospitalId]);
+    return derived;
+  }, [hospitalBeds]);
 
   const handleCreate = async () => {
     if (!hospitalId) {
@@ -562,6 +406,7 @@ export default function BedInventoryDashboard() {
               variant="contained"
               startIcon={<PlusOutlined />}
               onClick={() => setCreateOpen(true)}
+              disabled={!hospitalId}
               sx={{ borderRadius: 0.5, textTransform: 'none', fontWeight: 600 }}
             >
               Add Beds
@@ -593,7 +438,7 @@ export default function BedInventoryDashboard() {
             </Alert>
           )}
 
-          {(hospitalsLoading || bedsLoading) && <LinearProgress />}
+          {(hospitalsLoading || (hospitalId && bedsLoading)) && <LinearProgress />}
 
           <Tabs
             value={activeTab}
@@ -759,7 +604,7 @@ export default function BedInventoryDashboard() {
               {paginatedBeds.length === 0 ? (
                 <Box sx={{ p: 4, textAlign: 'center' }}>
                   <Typography variant="body2" color="text.secondary">
-                    No beds found
+                    {hospitalId ? 'No beds found for this hospital' : 'Select a hospital to view its beds'}
                   </Typography>
                 </Box>
               ) : (

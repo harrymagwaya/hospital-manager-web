@@ -40,6 +40,7 @@ const USER_STATUSES = ['ACTIVE', 'INACTIVE', 'SUSPENDED'];
 const USER_ROLES = ['DOCTOR', 'HOSPITAL_ADMIN', 'ADMIN'];
 
 const initialForm = {
+  username: '',
   firstName: '',
   lastName: '',
   email: '',
@@ -288,6 +289,10 @@ export default function UsersPage() {
             )}
 
             <Grid container spacing={2}>
+              <Grid item xs={12}>
+                <TextField label="Username" value={form.username} onChange={handleFormChange('username')} fullWidth required />
+              </Grid>
+
               <Grid item xs={12} sm={6}>
                 <TextField label="First Name" value={form.firstName} onChange={handleFormChange('firstName')} fullWidth required />
               </Grid>
